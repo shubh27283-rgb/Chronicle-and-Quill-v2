@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Chronicle &amp; Quill | Sanctuary</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=DM+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Special+Elite&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #352a22; --ink-soft: #756355; --paper: #f8f0de; --paper-deep: #ebddc2;
+      --surface: #fffaf0; --accent: #7b3f35; --line: #d9c7a8;
+      --success: #536b4d; --danger: #9a3c34; --sidebar: #302921; --sidebar-ink: #f6ead3;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--paper); }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--paper); font-family: "DM Sans", sans-serif; }
+    button, input, textarea, select { font: inherit; }
+    button { color: inherit; }
+    .hidden { display: none !important; }
+
+    .auth-shell { min-height: 100vh; display: grid; grid-template-columns: minmax(340px,.9fr) minmax(420px,1.1fr); background: var(--surface); }
+    .auth-story { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 46px clamp(34px,6vw,84px); color: #f7ecd8; background: linear-gradient(150deg, rgba(26,23,18,.22), rgba(26,23,18,.84)), #3c332a; }
+    .auth-story::after { content: "Dear future me,"; position: absolute; right: 80px; bottom: 185px; color: rgba(247,236,216,.23); font: 600 42px "Caveat", cursive; transform: rotate(-7deg); }
+    .brand { display: inline-flex; align-items: center; gap: 12px; font-family: "Fraunces", serif; font-size: 21px; font-weight: 600; }
+    .brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid currentColor; border-radius: 50%; font-style: italic; }
+    .auth-quote { position: relative; z-index: 1; max-width: 540px; padding-bottom: 8vh; }
+    .auth-quote p { margin: 0 0 24px; font: 400 clamp(38px,5vw,66px)/1.08 "Fraunces", serif; letter-spacing: -.035em; }
+    .auth-quote p em { color: #d5ad79; }
+    .auth-quote small { display: block; max-width: 430px; color: rgba(247,236,216,.74); font-size: 15px; line-height: 1.7; }
+    .auth-panel { display: grid; place-items: center; padding: 40px 26px; }
+    .auth-card { width: min(100%, 460px); }
+    .auth-card .mobile-brand { display: none; margin-bottom: 36px; }
+    .auth-kicker { margin: 0 0 10px; color: var(--accent); font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+    .auth-card h1 { margin: 0 0 12px; font: 500 clamp(34px,5vw,48px)/1.08 "Fraunces", serif; letter-spacing: -.03em; }
+    .auth-intro { margin: 0 0 28px; color: var(--ink-soft); font-size: 15px; line-height: 1.7; }
+    .field { margin-bottom: 18px; }
+    .field label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+    .input { width: 100%; height: 50px; padding: 0 15px; color: var(--ink); background: rgba(255,255,255,.62); border: 1px solid var(--line); border-radius: 10px; outline: none; }
+    .input:focus { background: #fff; border-color: var(--accent); }
+    .auth-actions { display: grid; gap: 10px; margin-top: 24px; }
+    .divider { display: flex; align-items: center; gap: 12px; margin: 14px 0; color: var(--ink-soft); font-size: 12px; }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+    .auth-note { margin-top: 22px; padding: 13px 14px; color: var(--ink-soft); background: var(--paper); border: 1px solid var(--line); border-radius: 9px; font-size: 12px; line-height: 1.55; }
+    .auth-error { min-height: 20px; margin: 6px 0 8px; color: var(--danger); font-size: 13px; }
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 24px; }
+    .auth-tab { flex: 1; min-height: 42px; background: transparent; border: 1px solid var(--line); border-radius: 9px; font-weight: 600; cursor: pointer; }
+    .auth-tab.active { color: #fff9ec; background: var(--accent); border-color: var(--accent); }
+    .google-btn { gap: 10px; background: #fff; border: 1px solid var(--line); }
+    .google-btn:hover { background: var(--paper); }
+    .google-btn img { width: 18px; height: 18px; }
+    .dev-credit { margin-top: 18px; color: var(--ink-soft); font-size: 11px; text-align: center; opacity: .82; }
+    .dev-credit a { color: inherit; text-decoration: none; border-bottom: 1px dashed currentColor; }
+    .dev-credit a:hover { color: var(--accent); }
+    .sidebar-credit { margin-top: 8px; padding: 6px 12px 0; border-top: 1px solid rgba(246,234,211,.1); color: rgba(246,234,211,.48); font-size: 11px; text-align: left; }
+    .sidebar-credit a { color: inherit; text-decoration: none; border-bottom: 1px dashed rgba(246,234,211,.32); }
+    .sidebar-credit a:hover { color: var(--sidebar-ink); }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 0 20px; border: 1px solid transparent; border-radius: 9px; font-weight: 600; cursor: pointer; }
+    .btn-primary { color: #fff9ec; background: var(--accent); }
+    .btn-outline { color: var(--ink); background: transparent; border-color: var(--line); }
+    .btn-outline:hover { background: var(--paper-deep); }
+    .btn-danger { color: var(--danger); background: transparent; border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+    .btn-wide { width: 100%; }
+
+    .app-shell { min-height: 100vh; display: grid; grid-template-columns: 250px minmax(0,1fr); }
+    .sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 26px 18px 20px; color: var(--sidebar-ink); background: var(--sidebar); }
+    .sidebar .brand { padding: 0 10px; font-size: 18px; }
+    .sidebar-user { margin: 30px 8px 18px; padding: 15px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09); border-radius: 12px; }
+    .sidebar-user small { display: block; margin-bottom: 3px; color: rgba(246,234,211,.58); font-size: 10px; letter-spacing: .13em; text-transform: uppercase; }
+    .sidebar-user strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Fraunces", serif; font-size: 17px; font-weight: 500; }
+    .sync-dot { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #9a8; }
+    .sync-dot.saved { background: #7ddb91; }
+    .sync-dot.pending { background: #e9c46a; }
+    .sync-dot.error { background: #e76f51; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 45px; padding: 0 13px; color: rgba(246,234,211,.7); background: transparent; border: 0; border-radius: 9px; font-size: 14px; text-align: left; cursor: pointer; }
+    .nav-button:hover, .nav-button.active { color: var(--sidebar-ink); background: rgba(255,255,255,.12); }
+    .sidebar-bottom { display: grid; gap: 6px; margin-top: auto; }
+    .sidebar-action { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 12px; color: rgba(246,234,211,.7); background: transparent; border: 0; border-radius: 8px; font-size: 13px; cursor: pointer; }
+    .sidebar-action:hover { color: var(--sidebar-ink); background: rgba(255,255,255,.06); }
+    .workspace { min-width: 0; padding: 24px clamp(18px,4vw,54px) 60px; }
+    .mobile-header, .mobile-menu { display: none; }
+
+    .countdown-bar { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 24px; min-height: 88px; padding: 17px 21px; color: var(--surface); background: var(--ink); border-radius: 15px; }
+    .countdown-copy { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .countdown-copy small { display: block; margin-bottom: 4px; color: rgba(255,250,240,.58); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+    .countdown-title { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 18px "Fraunces", serif; }
+    .countdown-values { display: flex; align-items: center; gap: 8px; }
+    .time-block { min-width: 55px; padding: 8px 10px; text-align: center; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.09); border-radius: 9px; }
+    .time-block strong { display: block; color: #f8e8ca; font: 500 22px "Fraunces", serif; line-height: 1; }
+    .time-block span { display: block; margin-top: 4px; color: rgba(255,250,240,.52); font-size: 8px; letter-spacing: .12em; text-transform: uppercase; }
+    .countdown-edit { display: grid; place-items: center; width: 38px; height: 38px; color: rgba(255,250,240,.75); background: transparent; border: 1px solid rgba(255,255,255,.16); border-radius: 8px; cursor: pointer; }
+
+    .page { display: none; animation: pageIn .2s ease; }
+    .page.active { display: block; }
+    @keyframes pageIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 32px 0 20px; }
+    .page-heading > div > p { margin: 0 0 7px; color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; }
+    .page-heading h1 { margin: 0; font: 500 clamp(30px,4vw,43px)/1.1 "Fraunces", serif; letter-spacing: -.03em; }
+    .heading-note { max-width: 370px; margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.6; text-align: right; }
+
+    .paper-card { position: relative; max-width: 1040px; min-height: 560px; margin: 0 auto; padding: clamp(24px,5vw,52px); overflow: hidden; background: #fffaf0; border: 1px solid var(--line); border-radius: 13px; }
+    .journal-meta { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 20px; color: var(--ink-soft); font-size: 12px; }
+    .journal-date-button { padding: 0; color: var(--accent); background: transparent; border: 0; cursor: pointer; }
+    .journal-title { width: 100%; padding: 0 0 15px; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid var(--line); outline: 0; font: 500 clamp(25px,4vw,36px) "Fraunces", serif; }
+    .editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 18px 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+    .tool-button, .tool-select { min-width: 34px; height: 33px; padding: 0 9px; color: var(--ink-soft); background: transparent; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+    .tool-divider { width: 1px; height: 28px; margin: 2px 3px; background: var(--line); }
+    .journal-editor { min-height: 340px; padding: 2px 2px 40px; outline: none; font: 400 17px/1.95 "Fraunces", serif; }
+    .journal-editor:empty::before { content: "Begin wherever you are..."; color: var(--ink-soft); font-style: italic; }
+    .journal-editor blockquote { margin: 24px 0; padding: 7px 0 7px 20px; color: var(--ink-soft); border-left: 3px solid var(--accent); font-style: italic; }
+    .journal-editor img { display: block; max-width: min(100%, 520px); height: auto; margin: 20px auto; }
+
+    .notepad-grid { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(260px,.55fr); gap: 22px; }
+    .notepad { min-height: 540px; padding: 34px; color: var(--ink); background: #fff9d9; border: 1px solid #dfd0a1; border-radius: 8px; outline: 0; resize: vertical; font: 500 24px/1.45 "Caveat", cursive; }
+    .side-stack { display: grid; gap: 16px; align-content: start; }
+    .side-card { padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+    .side-card h3 { margin: 0 0 8px; font: 500 19px "Fraunces", serif; }
+    .side-card p { margin: 0 0 14px; color: var(--ink-soft); font-size: 13px; line-height: 1.65; }
+    .side-card .btn { width: 100%; }
+
+    .task-composer { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; max-width: 850px; margin-bottom: 20px; }
+    .task-list { display: grid; gap: 9px; max-width: 850px; }
+    .task-empty { padding: 56px 24px; color: var(--ink-soft); background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; text-align: center; }
+    .task-item { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 13px; min-height: 58px; padding: 9px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+    .task-check { appearance: none; display: grid; place-items: center; width: 23px; height: 23px; border: 1.5px solid var(--ink-soft); border-radius: 6px; cursor: pointer; }
+    .task-check:checked { background: var(--success); border-color: var(--success); }
+    .task-item.done .task-text { color: var(--ink-soft); text-decoration: line-through; }
+    .task-delete { display: grid; place-items: center; width: 34px; height: 34px; color: var(--ink-soft); background: transparent; border: 0; border-radius: 7px; cursor: pointer; }
+
+    .calendar-card { padding: clamp(18px,4vw,34px); background: var(--surface); border: 1px solid var(--line); border-radius: 13px; }
+    .calendar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .calendar-head h2 { margin: 0; font: 500 27px "Fraunces", serif; }
+    .calendar-arrows { display: flex; gap: 7px; }
+    .calendar-arrow { display: grid; place-items: center; width: 38px; height: 38px; background: transparent; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(40px,1fr)); gap: 7px; }
+    .calendar-weekday { padding: 5px; color: var(--ink-soft); font-size: 10px; font-weight: 600; letter-spacing: .13em; text-align: center; text-transform: uppercase; }
+    .calendar-day { position: relative; min-height: 92px; padding: 11px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; text-align: left; cursor: pointer; }
+    .calendar-day.outside { color: var(--ink-soft); background: transparent; }
+    .calendar-day.today { color: #fff; background: var(--ink); border-color: var(--ink); }
+    .ink-dot { position: absolute; bottom: 11px; left: 11px; width: 7px; height: 7px; background: var(--accent); border-radius: 50%; }
+
+    .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap: 14px; max-width: 900px; }
+    .theme-card { position: relative; min-height: 150px; padding: 16px; color: var(--theme-ink); background: var(--theme-paper); border: 2px solid transparent; border-radius: 11px; text-align: left; cursor: pointer; }
+    .theme-card.active { border-color: var(--accent); }
+    .theme-card strong { display: block; font: 500 16px/1.25 "Fraunces", serif; }
+    .theme-card span { position: absolute; bottom: 14px; left: 16px; width: 23px; height: 23px; background: var(--theme-accent); border-radius: 50%; }
+
+    .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; max-width: 860px; }
+    .settings-card { padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+    .settings-card h3 { margin: 0 0 8px; font: 500 21px "Fraunces", serif; }
+    .settings-card p { margin: 0 0 16px; color: var(--ink-soft); font-size: 13px; line-height: 1.65; }
+    .settings-card .account-id { margin: 0 0 12px; color: var(--ink-soft); font-size: 12px; word-break: break-all; }
+    .settings-card.danger { border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
+    .stack-form { display: grid; gap: 10px; }
+
+    .admin-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+    .admin-list { display: grid; gap: 12px; max-width: 900px; }
+    .admin-card { padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+    .admin-card:hover { border-color: var(--accent); }
+    .admin-card h3 { margin: 0 0 4px; font: 500 18px "Fraunces", serif; }
+    .admin-card small { color: var(--ink-soft); font-size: 12px; }
+    .admin-card .preview { margin: 10px 0 0; color: var(--ink-soft); font-size: 13px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .admin-entry { max-width: 800px; margin: 0 auto; padding: 30px; background: var(--surface); border: 1px solid var(--line); border-radius: 13px; }
+    .admin-entry h2 { margin: 0 0 6px; font: 500 28px "Fraunces", serif; }
+    .admin-entry .body { margin-top: 16px; font: 400 16px/1.85 "Fraunces", serif; }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: rgba(24,20,17,.58); backdrop-filter: blur(5px); }
+    .modal { width: min(100%, 480px); max-height: calc(100vh - 40px); padding: 28px; overflow: auto; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+    .modal h2 { margin: 0 0 9px; font: 500 28px "Fraunces", serif; }
+    .modal > p { margin: 0 0 22px; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 22px; flex-wrap: wrap; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 200; max-width: 340px; padding: 13px 17px; color: #fff; background: var(--ink); border-radius: 8px; font-size: 13px; }
+    .spinner { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; background: var(--paper); color: var(--ink-soft); font: 500 20px "Fraunces", serif; }
+
+    @media (max-width: 980px) {
+      .auth-shell { grid-template-columns: 1fr; }
+      .auth-story { display: none; }
+      .auth-card .mobile-brand { display: inline-flex; }
+      .app-shell { display: block; }
+      .sidebar { display: none; }
+      .workspace { padding-top: 0; }
+      .mobile-header { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; margin: 0 -18px 18px; padding: 13px 18px; color: var(--sidebar-ink); background: rgba(48,41,33,.96); }
+      .mobile-nav-button { display: grid; place-items: center; width: 40px; height: 40px; color: var(--sidebar-ink); background: transparent; border: 1px solid rgba(255,255,255,.16); border-radius: 8px; }
+      .mobile-menu { position: fixed; inset: 66px 12px auto; z-index: 50; display: grid; gap: 4px; padding: 12px; color: var(--sidebar-ink); background: var(--sidebar); border-radius: 12px; }
+      .countdown-bar, .notepad-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .page-heading { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .heading-note { text-align: left; }
+      .task-composer, .settings-grid { grid-template-columns: 1fr; }
+      .calendar-card { overflow-x: auto; }
+      .calendar-grid { min-width: 595px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loadingScreen" class="spinner">Opening your sanctuary…</div>
+
+  <section id="authShell" class="auth-shell hidden">
+    <div class="auth-story">
+      <div class="brand"><span class="brand-mark">Q</span><span>Chronicle &amp; Quill</span></div>
+      <div class="auth-quote">
+        <p>A private place to <em>keep your days.</em></p>
+        <small>Your entries sync securely to your account, so they follow you across devices.</small>
+      </div>
+    </div>
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div class="brand mobile-brand"><span class="brand-mark">Q</span><span>Chronicle &amp; Quill</span></div>
+        <p class="auth-kicker">Welcome</p>
+        <h1 id="authHeading">Open your sanctuary.</h1>
+        <p class="auth-intro" id="authIntro">Sign in to reach your journal — it syncs across all your devices.</p>
+        <div class="auth-tabs">
+          <button id="tabEmail" class="auth-tab active" type="button">Email</button>
+          <button id="tabAnon" class="auth-tab" type="button">Anonymous</button>
+        </div>
+        <form id="emailForm">
+          <div class="field">
+            <label for="emailInput">Email</label>
+            <input id="emailInput" class="input" type="email" placeholder="you@example.com" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="passInput">Password (6+ characters)</label>
+            <input id="passInput" class="input" type="password" minlength="6" placeholder="••••••••" autocomplete="current-password" required>
+          </div>
+          <div class="field hidden" id="nameField">
+            <label for="displayName">Your name</label>
+            <input id="displayName" class="input" type="text" maxlength="40" placeholder="What should your journal call you?" autocomplete="off">
+          </div>
+          <p id="authError" class="auth-error" aria-live="polite"></p>
+          <div class="auth-actions">
+            <button id="emailSubmit" class="btn btn-primary btn-wide" type="submit">Sign in</button>
+            <button id="emailModeToggle" class="btn btn-outline btn-wide" type="button">New here? Create an account</button>
+          </div>
+        </form>
+        <form id="anonForm" class="hidden">
+          <p class="auth-note" style="margin-top:0">Anonymous mode keeps everything on this device's identity. Your entries sync under an anonymous account — no email needed.</p>
+          <div class="field" id="anonNameField">
+            <label for="anonName">What should your journal call you?</label>
+            <input id="anonName" class="input" type="text" maxlength="40" placeholder="Your name (optional)" autocomplete="off">
+          </div>
+          <p id="anonError" class="auth-error" aria-live="polite"></p>
+          <div class="auth-actions">
+            <button id="anonSubmit" class="btn btn-primary btn-wide" type="submit">Continue anonymously</button>
+          </div>
+        </form>
+        <div class="divider">or</div>
+        <button id="googleButton" class="btn google-btn btn-wide" type="button">
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" aria-hidden="true">
+          Continue with Google
+        </button>
+        <p id="googleError" class="auth-error" aria-live="polite"></p>
+        <p class="dev-credit">Crafted by shubh · <a href="https://instagram.com/shubham_29051" target="_blank" rel="noopener noreferrer">@shubham_29051</a></p>
+      </div>
+    </div>
+  </section>
+
+  <main id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">Q</span><span>Chronicle &amp; Quill</span></div>
+      <div class="sidebar-user">
+        <small><span id="syncDot" class="sync-dot"></span><span id="syncLabel">Synced</span></small>
+        <strong id="sidebarName">My Journal</strong>
+      </div>
+      <nav class="nav-list" aria-label="Workspace">
+        <button class="nav-button active" type="button" data-page="journal">Journal</button>
+        <button class="nav-button" type="button" data-page="notepad">Notepad</button>
+        <button class="nav-button" type="button" data-page="checklist">Checklist</button>
+        <button class="nav-button" type="button" data-page="calendar">Calendar</button>
+        <button class="nav-button" type="button" data-page="themes">Themes</button>
+        <button id="adminNavButton" class="nav-button hidden" type="button" data-page="admin">Admin · All entries</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <button class="sidebar-action" type="button" data-page="settings">Settings</button>
+        <button id="signOutButton" class="sidebar-action" type="button">Sign out</button>
+        <div class="sidebar-credit">Crafted by shubh · <a href="https://instagram.com/shubham_29051" target="_blank" rel="noopener noreferrer">@shubham_29051</a></div>
+      </div>
+    </aside>
+    <section class="workspace">
+      <header class="mobile-header">
+        <div class="brand"><span class="brand-mark">Q</span><span>Chronicle &amp; Quill</span></div>
+        <button id="mobileMenuButton" class="mobile-nav-button" type="button" aria-label="Open menu">☰</button>
+      </header>
+      <div id="mobileMenu" class="mobile-menu hidden">
+        <button class="nav-button active" type="button" data-page="journal">Journal</button>
+        <button class="nav-button" type="button" data-page="notepad">Notepad</button>
+        <button class="nav-button" type="button" data-page="checklist">Checklist</button>
+        <button class="nav-button" type="button" data-page="calendar">Calendar</button>
+        <button class="nav-button" type="button" data-page="themes">Themes</button>
+        <button id="adminNavButtonMobile" class="nav-button hidden" type="button" data-page="admin">Admin · All entries</button>
+        <button class="nav-button" type="button" data-page="settings">Settings</button>
+        <button id="signOutButtonMobile" class="nav-button" type="button">Sign out</button>
+      </div>
+
+      <section class="countdown-bar">
+        <div class="countdown-copy">
+          <div><small>Looking forward to</small><h2 id="countdownTitle" class="countdown-title">Add something worth counting down to</h2></div>
+        </div>
+        <div class="countdown-values">
+          <div class="time-block"><strong id="daysValue">00</strong><span>Days</span></div>
+          <div class="time-block"><strong id="hoursValue">00</strong><span>Hours</span></div>
+          <div class="time-block"><strong id="minutesValue">00</strong><span>Minutes</span></div>
+          <button id="countdownEditButton" class="countdown-edit" type="button" aria-label="Edit countdown">✎</button>
+        </div>
+      </section>
+
+      <section id="journalPage" class="page active">
+        <div class="page-heading">
+          <div><p>Your private diary</p><h1 id="journalGreeting">A page for today.</h1></div>
+          <p class="heading-note">Drafts save to your account and sync across devices.</p>
+        </div>
+        <article class="paper-card">
+          <div class="journal-meta">
+            <button id="journalDateButton" class="journal-date-button" type="button">Today</button>
+            <span id="saveStatus">Synced</span>
+          </div>
+          <input id="journalTitle" class="journal-title" type="text" maxlength="120" placeholder="Give this day a title">
+          <div class="editor-toolbar" aria-label="Journal formatting">
+            <select id="fontSelect" class="tool-select" title="Font">
+              <option value="Fraunces">Classic serif</option>
+              <option value="Special Elite">Typewriter</option>
+              <option value="Caveat">Handwriting</option>
+              <option value="DM Sans">Clean sans</option>
+            </select>
+            <button class="tool-button" type="button" data-command="bold" title="Bold"><strong>B</strong></button>
+            <button class="tool-button" type="button" data-command="italic" title="Italic"><em>I</em></button>
+            <button class="tool-button" type="button" data-command="hiliteColor" data-value="#eedb92" title="Highlight">H</button>
+            <span class="tool-divider"></span>
+            <button class="tool-button" type="button" data-command="insertUnorderedList" title="Bullet list">• List</button>
+            <button class="tool-button" type="button" data-command="insertOrderedList" title="Numbered list">1. List</button>
+            <button id="quoteButton" class="tool-button" type="button" title="Quote">“ Quote</button>
+            <span class="tool-divider"></span>
+            <button id="photoButton" class="tool-button" type="button" title="Insert photo">＋ Photo</button>
+            <input id="photoInput" class="hidden" type="file" accept="image/*">
+          </div>
+          <div id="journalEditor" class="journal-editor" contenteditable="true" spellcheck="true"></div>
+        </article>
+      </section>
+
+      <section id="notepadPage" class="page">
+        <div class="page-heading">
+          <div><p>Quick Notepad</p><h1>Let the thought land.</h1></div>
+          <p class="heading-note">Saves as you type.</p>
+        </div>
+        <div class="notepad-grid">
+          <textarea id="notepadInput" class="notepad" placeholder="Scribble a thought, reminder, or half-formed idea..."></textarea>
+          <aside class="side-stack">
+            <div class="side-card"><h3>Keep this thought</h3><p>Append to today's journal.</p><button id="noteToJournalButton" class="btn btn-primary" type="button">Move to journal</button></div>
+            <div class="side-card"><h3>Make it actionable</h3><p>Convert each line into a checklist item.</p><button id="noteToTasksButton" class="btn btn-outline" type="button">Turn into tasks</button></div>
+            <div class="side-card"><h3>Clear the page</h3><p>Erase all scribbles.</p><button id="clearNoteButton" class="btn btn-danger" type="button">Clear notepad</button></div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="checklistPage" class="page">
+        <div class="page-heading">
+          <div><p>Daily Checklist</p><h1>One small thing at a time.</h1></div>
+          <p id="taskDateLabel" class="heading-note"></p>
+        </div>
+        <form id="taskForm" class="task-composer">
+          <input id="taskInput" class="input" type="text" maxlength="180" placeholder="What would make today feel complete?" autocomplete="off">
+          <button class="btn btn-primary" type="submit">Add task</button>
+        </form>
+        <div id="taskList" class="task-list"></div>
+      </section>
+
+      <section id="calendarPage" class="page">
+        <div class="page-heading">
+          <div><p>Your history</p><h1>A map of days kept.</h1></div>
+          <p class="heading-note">Ink dots mark days with entries.</p>
+        </div>
+        <div class="calendar-card">
+          <div class="calendar-head">
+            <h2 id="calendarTitle">Month Year</h2>
+            <div class="calendar-arrows">
+              <button id="calendarPrev" class="calendar-arrow" type="button" aria-label="Previous month">←</button>
+              <button id="calendarNext" class="calendar-arrow" type="button" aria-label="Next month">→</button>
+            </div>
+          </div>
+          <div id="calendarGrid" class="calendar-grid"></div>
+        </div>
+      </section>
+
+      <section id="themesPage" class="page">
+        <div class="page-heading"><div><p>Your atmosphere</p><h1>Choose a room for your thoughts.</h1></div></div>
+        <div id="themeGrid" class="theme-grid"></div>
+      </section>
+
+      <section id="adminPage" class="page">
+        <div class="page-heading">
+          <div><p>Admin view</p><h1>All member entries.</h1></div>
+          <p class="heading-note" id="adminNote">Read-only overview of everyone's journal entries.</p>
+        </div>
+        <div class="admin-filters">
+          <input id="adminSearch" class="input" style="max-width:320px" type="search" placeholder="Search titles, text, owner UID…">
+          <select id="adminSort" class="input" style="max-width:200px;height:auto">
+            <option value="recent">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+          <button id="adminRefresh" class="btn btn-outline" type="button">Refresh</button>
+        </div>
+        <div id="adminList" class="admin-list"><p class="heading-note">Loading entries…</p></div>
+        <div id="adminReader" class="hidden">
+          <button id="adminBack" class="btn btn-outline" type="button" style="margin-bottom:16px">← Back to list</button>
+          <article class="admin-entry">
+            <h2 id="adminEntryTitle"></h2>
+            <small id="adminEntryMeta"></small>
+            <div id="adminEntryBody" class="body"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="settingsPage" class="page">
+        <div class="page-heading"><div><p>Settings</p><h1>Your sanctuary, your rules.</h1></div></div>
+        <div class="settings-grid">
+          <article class="settings-card">
+            <h3>Personal name</h3>
+            <form id="nameForm" class="stack-form">
+              <input id="settingsName" class="input" type="text" maxlength="40" required autocomplete="off">
+              <button class="btn btn-primary" type="submit">Save name</button>
+            </form>
+          </article>
+          <article class="settings-card">
+            <h3>Account</h3>
+            <p class="account-id" id="accountInfo"></p>
+            <p>Entries sync to Firestore under this account.</p>
+            <button id="signOutButton2" class="btn btn-outline" type="button">Sign out</button>
+          </article>
+          <article class="settings-card">
+            <h3>Export a copy</h3>
+            <p>Download your entries as plain JSON.</p>
+            <button id="exportButton" class="btn btn-outline" type="button">Export journal</button>
+          </article>
+          <article class="settings-card danger">
+            <h3>Erase this sanctuary</h3>
+            <p>Permanently delete all of your entries from the cloud.</p>
+            <button id="eraseButton" class="btn btn-danger" type="button">Erase everything</button>
+          </article>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div id="modalContent" class="modal"></div></div>
+  <div id="toast" class="toast hidden" aria-live="polite"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword,
+      createUserWithEmailAndPassword, signOut,
+      GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, collectionGroup
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    /* ============ 1. PASTE YOUR FIREBASE CONFIG HERE ============ */
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+    /* ============ 2. PASTE YOUR ADMIN UID(S) HERE ============ */
+    /* Keep this list in sync with firestore.rules. */
+    const ADMIN_UIDS = ["PASTE_YOUR_ADMIN_UID_HERE"];
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const $ = (id) => document.getElementById(id);
+    const SAVE_DEBOUNCE_MS = 500;
+    const themes = {
+      parchment: { name: "Antique Parchment", ink: "#352a22", inkSoft: "#756355", paper: "#f8f0de", deep: "#ebddc2", surface: "#fffaf0", accent: "#7b3f35", line: "#d9c7a8", success: "#536b4d", sidebar: "#302921", sidebarInk: "#f6ead3" },
+      academia:  { name: "Dark Academia", ink: "#e6dbc5", inkSoft: "#bcae94", paper: "#24241f", deep: "#37362d", surface: "#2c2b25", accent: "#a47b48", line: "#555043", success: "#76876a", sidebar: "#171814", sidebarInk: "#ede3ce" },
+      victorian: { name: "Victorian Ephemera", ink: "#422b2b", inkSoft: "#795b58", paper: "#f3e4cb", deep: "#e5cda7", surface: "#fbf1df", accent: "#8d2636", line: "#cdb58e", success: "#56674f", sidebar: "#48262b", sidebarInk: "#f7e8ce" },
+      coffee:    { name: "Coffee & Script", ink: "#3b261c", inkSoft: "#7a5a49", paper: "#ead6b8", deep: "#d8bb91", surface: "#f4e4c9", accent: "#75452b", line: "#c6a57e", success: "#5e6c49", sidebar: "#3b281e", sidebarInk: "#f5dfbf" },
+      shabby:    { name: "Shabby Chic", ink: "#5b4845", inkSoft: "#8d7471", paper: "#f5e5e3", deep: "#ead0ce", surface: "#fff4f1", accent: "#a86f78", line: "#ddc2be", success: "#78826c", sidebar: "#594542", sidebarInk: "#fbebe6" },
+      botanical: { name: "Botanical Wildflower", ink: "#334334", inkSoft: "#687267", paper: "#eff0dc", deep: "#d9ddbd", surface: "#f8f7e9", accent: "#667b4f", line: "#c4c9aa", success: "#536b4d", sidebar: "#344135", sidebarInk: "#eef1dc" },
+      cottage:   { name: "Cottagecore Meadow", ink: "#394333", inkSoft: "#69715f", paper: "#f2e7c9", deep: "#dce1c2", surface: "#fbf4df", accent: "#7190a0", line: "#cfc8a8", success: "#647a55", sidebar: "#3f4c3b", sidebarInk: "#f4edd6" },
+      celestial: { name: "Celestial Midnight", ink: "#e8e5fb", inkSoft: "#aaa7cc", paper: "#17172c", deep: "#292747", surface: "#202039", accent: "#9e85dc", line: "#454365", success: "#6f9a88", sidebar: "#10101f", sidebarInk: "#ebe8ff" },
+      linen:     { name: "Minimalist Linen", ink: "#34332f", inkSoft: "#77746d", paper: "#f0eee7", deep: "#dfdcd2", surface: "#faf9f5", accent: "#777267", line: "#cecbc1", success: "#647060", sidebar: "#34332f", sidebarInk: "#f2f0e9" }
+    };
+
+    let uid = null, isAdmin = false, state = null;
+    let saveTimer = null, retryTimer = null, countdownTimer = null, toastTimer = null;
+    let signedOut = false, cloudLoadFailed = false, erasing = false;
+    let dirtyEntryKeys = new Set();
+    let forceFullJournalFlush = false;
+    let stateGen = 0;
+    let lastRollOverDate = null;
+    let pendingOwnerName = null;
+    let selectedJournalDate = localDateKey(new Date());
+    let calendarCursor = new Date();
+    let adminCache = [];
+
+    const els = {
+      loading: $("loadingScreen"), authShell: $("authShell"), appShell: $("appShell"),
+      modalBackdrop: $("modalBackdrop"), modalContent: $("modalContent"), toast: $("toast"),
+      saveStatus: $("saveStatus"), syncDot: $("syncDot"), syncLabel: $("syncLabel"),
+      sidebarName: $("sidebarName"), journalGreeting: $("journalGreeting"),
+      journalTitle: $("journalTitle"), journalEditor: $("journalEditor"),
+      journalDateButton: $("journalDateButton"), notepadInput: $("notepadInput"),
+      taskList: $("taskList"), taskDateLabel: $("taskDateLabel"), settingsName: $("settingsName"),
+      countdownTitle: $("countdownTitle"), daysValue: $("daysValue"), hoursValue: $("hoursValue"),
+      minutesValue: $("minutesValue"), calendarTitle: $("calendarTitle"), calendarGrid: $("calendarGrid"),
+      themeGrid: $("themeGrid"), mobileMenu: $("mobileMenu"),
+      adminList: $("adminList"), adminReader: $("adminReader"),
+      adminEntryTitle: $("adminEntryTitle"), adminEntryMeta: $("adminEntryMeta"), adminEntryBody: $("adminEntryBody"),
+      accountInfo: $("accountInfo"), authError: $("authError"), anonError: $("anonError"), googleError: $("googleError"),
+      emailInput: $("emailInput"), passInput: $("passInput"), displayName: $("displayName"),
+      anonName: $("anonName"), taskInput: $("taskInput"), taskForm: $("taskForm"),
+      photoInput: $("photoInput"), fontSelect: $("fontSelect")
+    };
+
+    function localDateKey(d) {
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+    function dateFromKey(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); }
+    function formatLongDate(k) { return dateFromKey(k).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+    function escapeHTML(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+    function escapeAttr(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    function stripHTML(h) { const d = document.createElement("div"); d.innerHTML = h; return d.textContent || ""; }
+    function greeting() {
+      const h = new Date().getHours();
+      return h < 12 ? "A quiet morning" : h < 18 ? "A page for this afternoon" : "A quiet evening";
+    }
+    function makeId() { return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)); }
+    function defaultState(name) {
+      return {
+        schemaVersion: 1,
+        ownerName: name || "My Journal",
+        theme: "parchment",
+        journal: {},
+        notepad: "",
+        tasks: [],
+        countdown: { title: "", target: "" },
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    /* ---------- Firestore helpers ---------- */
+    const userDocById = (id) => doc(db, "users", id);
+    const userDoc = () => userDocById(uid);
+    const entryDoc = (dateKey) => doc(db, "users", uid, "entries", dateKey);
+
+    function setSync(mode, label) {
+      els.syncDot.className = "sync-dot " + mode;
+      els.syncLabel.textContent = label;
+      els.saveStatus.textContent = label;
+    }
+
+    function markDirty(key) {
+      if (key) dirtyEntryKeys.add(key);
+    }
+
+    async function loadFromCloud() {
+      const snap = await getDoc(userDoc());
+      cloudLoadFailed = false;
+      if (snap.exists()) {
+        const data = snap.data();
+        state = {
+          ...defaultState(data.ownerName),
+          ...data,
+          countdown: data.countdown || { title: "", target: "" }
+        };
+        const entriesSnap = await getDocs(collection(db, "users", uid, "entries"));
+        state.journal = {};
+        entriesSnap.forEach(d => { state.journal[d.id] = d.data(); });
+      } else {
+        state = defaultState("My Journal");
+        await setDoc(userDoc(), {
+          ownerName: state.ownerName,
+          theme: state.theme,
+          notepad: state.notepad,
+          tasks: state.tasks,
+          countdown: state.countdown,
+          schemaVersion: state.schemaVersion,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        });
+      }
+    }
+
+    function scheduleSave() {
+      if (!uid || !state || signedOut || cloudLoadFailed) return;
+      setSync("pending", "Syncing…");
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(pushToCloud, SAVE_DEBOUNCE_MS);
+    }
+
+    async function pushToCloud() {
+      if (!uid || !state || signedOut || cloudLoadFailed) return;
+      const gen = stateGen;
+      let coreSaved = false;
+      setSync("pending", "Syncing…");
+      try {
+        state.updatedAt = new Date().toISOString();
+        const { journal, ...core } = state;
+        await setDoc(userDoc(), core, { merge: true });
+        coreSaved = true;
+
+        if (gen !== stateGen || signedOut || cloudLoadFailed) return;
+
+        if (forceFullJournalFlush) {
+          const keys = Object.keys(journal || {});
+          const results = await Promise.allSettled(keys.map(k => {
+            const entry = journal[k];
+            const hasContent = entry && (entry.title || stripHTML(entry.body || "").trim());
+            return hasContent ? setDoc(entryDoc(k), entry) : deleteDoc(entryDoc(k));
+          }));
+          if (gen !== stateGen || signedOut || cloudLoadFailed) return;
+          if (results.every(r => r.status === "fulfilled")) {
+            forceFullJournalFlush = false;
+          }
+        }
+
+        if (dirtyEntryKeys.size) {
+          const dirty = [...dirtyEntryKeys];
+          const results = await Promise.allSettled(dirty.map(k => {
+            const entry = journal[k];
+            const hasContent = entry && (entry.title || stripHTML(entry.body || "").trim());
+            return hasContent ? setDoc(entryDoc(k), entry) : deleteDoc(entryDoc(k));
+          }));
+          if (gen !== stateGen || signedOut || cloudLoadFailed) return;
+          dirty.forEach((k, i) => {
+            if (results[i].status === "fulfilled") dirtyEntryKeys.delete(k);
+          });
+        }
+
+        if (gen !== stateGen || signedOut || cloudLoadFailed) return;
+        setSync("saved", "Synced");
+      } catch (err) {
+        console.error(err);
+        if (gen !== stateGen || signedOut) return;
+        if (!coreSaved) forceFullJournalFlush = true;
+        setSync("error", "Offline — retrying");
+        if (!signedOut && retryTimer === null) {
+          retryTimer = setTimeout(() => {
+            retryTimer = null;
+            if (!signedOut) pushToCloud();
+          }, 8000);
+        }
+      }
+    }
+
+    window.addEventListener("online", async () => {
+      if (uid && cloudLoadFailed) {
+        try {
+          await loadFromCloud();
+          populateApp();
+          showToast("Back online — your journal reloaded.");
+        } catch {
+          // stay paused until Firestore is actually reachable
+        }
+      }
+    });
+
+    /* ---------- Auth UI ---------- */
+    let signupMode = false;
+    $("tabEmail").addEventListener("click", () => switchTab(true));
+    $("tabAnon").addEventListener("click", () => switchTab(false));
+    function switchTab(email) {
+      $("tabEmail").classList.toggle("active", email);
+      $("tabAnon").classList.toggle("active", !email);
+      $("emailForm").classList.toggle("hidden", !email);
+      $("anonForm").classList.toggle("hidden", email);
+    }
+    $("emailModeToggle").addEventListener("click", () => {
+      signupMode = !signupMode;
+      $("nameField").classList.toggle("hidden", !signupMode);
+      $("emailSubmit").textContent = signupMode ? "Create account" : "Sign in";
+      $("emailModeToggle").textContent = signupMode ? "Already have an account? Sign in" : "New here? Create an account";
+    });
+
+    $("emailForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      els.authError.textContent = "";
+      try {
+        if (signupMode) {
+          const cred = await createUserWithEmailAndPassword(auth, els.emailInput.value.trim(), els.passInput.value);
+          const name = els.displayName.value.trim() || els.emailInput.value.split("@")[0];
+          const { journal, ...core } = defaultState(name);
+          await setDoc(userDocById(cred.user.uid), { ...core, createdAt: new Date().toISOString() });
+        } else {
+          await signInWithEmailAndPassword(auth, els.emailInput.value.trim(), els.passInput.value);
+        }
+      } catch (err) {
+        els.authError.textContent = friendlyAuthError(err);
+      }
+    });
+
+    $("anonForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      els.anonError.textContent = "";
+      try {
+        pendingOwnerName = els.anonName.value.trim() || "";
+        if (pendingOwnerName) sessionStorage.setItem("cq_pending_name", pendingOwnerName);
+        else sessionStorage.removeItem("cq_pending_name");
+        await signInAnonymously(auth);
+      } catch (err) {
+        els.anonError.textContent = friendlyAuthError(err);
+      }
+    });
+
+    /* ---------- Google sign-in ---------- */
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: "select_account" });
+
+    $("googleButton").addEventListener("click", async () => {
+      els.googleError.textContent = "";
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        if (err?.code === "auth/popup-blocked" ||
+            err?.code === "auth/operation-not-supported-in-this-environment") {
+          try { await signInWithRedirect(auth, googleProvider); }
+          catch (err2) { els.googleError.textContent = friendlyAuthError(err2); }
+        } else if (err?.code === "auth/popup-closed-by-user" ||
+                   err?.code === "auth/cancelled-popup-request") {
+          return;
+        } else {
+          els.googleError.textContent = friendlyAuthError(err);
+        }
+      }
+    });
+
+    getRedirectResult(auth).catch((err) => {
+      if (err?.code) els.googleError.textContent = friendlyAuthError(err);
+    });
+
+    function friendlyAuthError(err) {
+      const c = err?.code || "";
+      if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found")) return "Email or password is incorrect.";
+      if (c.includes("email-already-in-use")) return "That email already has an account. Try signing in.";
+      if (c.includes("weak-password")) return "Password must be at least 6 characters.";
+      if (c.includes("account-exists-with-different-credential")) return "This email is already linked to a different sign-in method. Sign in with that method instead.";
+      if (c.includes("unauthorized-domain")) return "This domain isn't authorized. Add it under Firebase Console → Authentication → Settings → Authorized domains.";
+      if (c.includes("operation-not-allowed")) return "This sign-in method is disabled. Enable it under Authentication → Sign-in method.";
+      if (c.includes("network")) return "Network problem — check your connection.";
+      return err.message || "Sign-in failed.";
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        signedOut = true;
+        uid = null; state = null; isAdmin = false;
+        adminCache = [];
+        dirtyEntryKeys = new Set();
+        forceFullJournalFlush = false;
+        cloudLoadFailed = false;
+        stateGen++;
+        lastRollOverDate = null;
+        selectedJournalDate = localDateKey(new Date());
+        clearTimeout(saveTimer);
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        sessionStorage.removeItem("cq_pending_name");
+        pendingOwnerName = null;
+        els.appShell.classList.add("hidden");
+        els.authShell.classList.remove("hidden");
+        els.loading.classList.add("hidden");
+        return;
+      }
+
+      signedOut = false;
+      uid = user.uid;
+      isAdmin = ADMIN_UIDS.includes(uid);
+      $("adminNavButton").classList.toggle("hidden", !isAdmin);
+      $("adminNavButtonMobile").classList.toggle("hidden", !isAdmin);
+
+      try {
+        await loadFromCloud();
+      } catch (err) {
+        console.error(err);
+        cloudLoadFailed = true;
+        showToast("Could not load your entries — saving is paused until reconnect.");
+        state = state || defaultState("My Journal");
+      }
+
+      const carried = pendingOwnerName || sessionStorage.getItem("cq_pending_name") || "";
+      if (carried) {
+        state.ownerName = carried;
+        pendingOwnerName = null;
+        sessionStorage.removeItem("cq_pending_name");
+        if (!cloudLoadFailed) scheduleSave();
+      } else if (user.displayName && !user.isAnonymous) {
+        if (!state.ownerName || state.ownerName === "My Journal") {
+          state.ownerName = user.displayName;
+          if (!cloudLoadFailed) scheduleSave();
+        }
+      } else if (user.isAnonymous &&
+                 user.metadata?.creationTime === user.metadata?.lastSignInTime &&
+                 (!state.ownerName || state.ownerName === "My Journal")) {
+        openModal('<h2>What should your journal call you?</h2>' +
+          '<input id="firstRunName" class="input" maxlength="40" placeholder="Your name">' +
+          '<div class="modal-actions"><button class="btn btn-primary" type="button" id="firstRunSave">Start writing</button></div>');
+        $("firstRunSave").addEventListener("click", () => {
+          state.ownerName = $("firstRunName").value.trim() || "My Journal";
+          els.sidebarName.textContent = state.ownerName;
+          els.journalGreeting.textContent = greeting() + ", " + state.ownerName + ".";
+          els.settingsName.value = state.ownerName;
+          scheduleSave();
+          closeModal();
+        });
+      }
+
+      els.authShell.classList.add("hidden");
+      els.appShell.classList.remove("hidden");
+      els.loading.classList.add("hidden");
+      populateApp();
+
+      if (!cloudLoadFailed) {
+        forceFullJournalFlush = true;
+        scheduleSave();
+        showToast("Welcome back, " + state.ownerName);
+      } else {
+        setSync("error", "Offline — paused");
+      }
+    });
+
+    const doSignOut = async () => {
+      clearTimeout(saveTimer);
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      try { await pushToCloud(); } catch {}
+      signedOut = true;
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      await signOut(auth);
+    };
+    ["signOutButton", "signOutButtonMobile", "signOutButton2"].forEach(id => $(id).addEventListener("click", doSignOut));
+
+    /* ---------- App rendering ---------- */
+    function applyTheme(key) {
+      const t = themes[key] || themes.parchment, r = document.documentElement.style;
+      r.setProperty("--ink", t.ink); r.setProperty("--ink-soft", t.inkSoft);
+      r.setProperty("--paper", t.paper); r.setProperty("--paper-deep", t.deep);
+      r.setProperty("--surface", t.surface); r.setProperty("--accent", t.accent);
+      r.setProperty("--line", t.line); r.setProperty("--success", t.success);
+      r.setProperty("--sidebar", t.sidebar); r.setProperty("--sidebar-ink", t.sidebarInk);
+    }
+
+    function populateApp() {
+      applyTheme(state.theme);
+      els.sidebarName.textContent = state.ownerName;
+      els.settingsName.value = state.ownerName;
+      els.accountInfo.textContent = (isAdmin ? "Admin · " : "") + uid;
+      els.journalGreeting.textContent = greeting() + ", " + state.ownerName + ".";
+      els.notepadInput.value = state.notepad || "";
+      els.taskDateLabel.textContent = formatLongDate(localDateKey(new Date()));
+      loadJournalDate(selectedJournalDate);
+      rollOverTasks();
+      renderTasks();
+      renderCalendar();
+      renderThemes();
+      startCountdown();
+    }
+
+    function switchPage(name) {
+      document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === name + "Page"));
+      document.querySelectorAll("[data-page]").forEach(b => b.classList.toggle("active", b.dataset.page === name));
+      els.mobileMenu.classList.add("hidden");
+      if (name === "calendar") renderCalendar();
+      if (name === "admin") loadAdminEntries();
+    }
+
+    function loadJournalDate(key) {
+      selectedJournalDate = key;
+      const entry = state.journal[key] || { title: "", body: "" };
+      els.journalDateButton.textContent = key === localDateKey(new Date()) ? "Today · " + formatLongDate(key) : formatLongDate(key);
+      els.journalTitle.value = entry.title || "";
+      els.journalEditor.innerHTML = sanitizeHTML(entry.body || "", true);
+    }
+
+    function saveJournalEditor() {
+      const title = els.journalTitle.value.trim();
+      const body = els.journalEditor.innerHTML.trim();
+      if (!title && !stripHTML(body).trim()) delete state.journal[selectedJournalDate];
+      else state.journal[selectedJournalDate] = { title, body, updatedAt: new Date().toISOString() };
+      markDirty(selectedJournalDate);
+      scheduleSave();
+    }
+
+    const TRUSTED_TAGS = new Set(["P","BR","STRONG","EM","B","I","U","BLOCKQUOTE","UL","OL","LI","IMG","MARK","SPAN","FONT","H1","H2","H3"]);
+    const UNTRUSTED_TAGS = new Set(["P","BR","STRONG","EM","B","I","U","BLOCKQUOTE","UL","OL","LI","IMG"]);
+
+    function sanitizeHTML(html, trusted = false) {
+      const docu = new DOMParser().parseFromString(html, "text/html");
+      const allowed = trusted ? TRUSTED_TAGS : UNTRUSTED_TAGS;
+      const safeStyleRe = /^(\s*(background-)?color\s*:\s*[^;"()]+\s*;?\s*)*$/i;
+      const walk = (node) => {
+        [...node.children].forEach(child => {
+          if (!allowed.has(child.tagName)) {
+            child.replaceWith(document.createTextNode(child.textContent || ""));
+            return;
+          }
+          [...child.attributes].forEach(a => {
+            if (child.tagName === "IMG" && (a.name === "src" || a.name === "alt")) return;
+            if (trusted && child.tagName === "FONT" && a.name === "face") return;
+            if (trusted && a.name === "style" && safeStyleRe.test(a.value)) return;
+            child.removeAttribute(a.name);
+          });
+          if (child.tagName === "IMG" && !/^data:image\/(png|jpe?g|webp|gif);base64,/.test(child.getAttribute("src") || "")) {
+            child.remove();
+            return;
+          }
+          walk(child);
+        });
+      };
+      walk(docu.body);
+      return docu.body.innerHTML;
+    }
+
+    function addTask(text) {
+      const cleaned = text.trim();
+      if (!cleaned) return;
+      state.tasks.push({ id: makeId(), text: cleaned, date: localDateKey(new Date()), done: false, createdAt: new Date().toISOString() });
+    }
+
+    function rollOverTasks() {
+      const today = localDateKey(new Date());
+      if (lastRollOverDate === today) return;
+      lastRollOverDate = today;
+
+      const carried = [];
+      for (const t of state.tasks) {
+        if (!t.done && t.date && t.date < today) {
+          t.date = today;
+          carried.push(t);
+        }
+      }
+      if (carried.length) {
+        scheduleSave();
+        showToast(carried.length === 1
+          ? "1 unfinished task moved to today."
+          : carried.length + " unfinished tasks moved to today.");
+      }
+    }
+
+    function renderTasks() {
+      const today = localDateKey(new Date());
+      const items = state.tasks.filter(t => t.date === today).sort((a, b) => Number(a.done) - Number(b.done));
+      if (!items.length) {
+        els.taskList.innerHTML = '<div class="task-empty"><div style="font:500 28px Caveat,cursive">A clear page.</div>Add the first small thing to finish today.</div>';
+        return;
+      }
+      els.taskList.innerHTML = items.map(t =>
+        '<div class="task-item ' + (t.done ? "done" : "") + '">' +
+        '<input class="task-check" type="checkbox" data-check="' + t.id + '" ' + (t.done ? "checked" : "") + '>' +
+        '<span class="task-text">' + escapeHTML(t.text) + "</span>" +
+        '<button class="task-delete" type="button" data-del="' + t.id + '" aria-label="Delete">✕</button></div>'
+      ).join("");
+    }
+    els.taskList.addEventListener("change", (e) => {
+      const id = e.target.closest("[data-check]")?.dataset.check;
+      const task = state.tasks.find(x => x.id === id);
+      if (task) { task.done = e.target.checked; renderTasks(); scheduleSave(); }
+    });
+    els.taskList.addEventListener("click", (e) => {
+      const id = e.target.closest("[data-del]")?.dataset.del;
+      if (!id) return;
+      state.tasks = state.tasks.filter(x => x.id !== id);
+      renderTasks(); scheduleSave();
+    });
+
+    function renderCalendar() {
+      const y = calendarCursor.getFullYear(), m = calendarCursor.getMonth();
+      els.calendarTitle.textContent = calendarCursor.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      const start = new Date(y, m, 1 - new Date(y, m, 1).getDay());
+      const todayKey = localDateKey(new Date());
+      let html = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => '<div class="calendar-weekday">' + d + "</div>").join("");
+      for (let i = 0; i < 42; i++) {
+        const d = new Date(start); d.setDate(start.getDate() + i);
+        const key = localDateKey(d);
+        const entry = state.journal[key];
+        const hasEntry = Boolean(entry && (entry.title || stripHTML(entry.body || "").trim()));
+        html += '<button class="calendar-day ' + (d.getMonth() !== m ? "outside " : "") + (key === todayKey ? "today" : "") + '" type="button" data-date="' + key + '"><span>' + d.getDate() + "</span>" + (hasEntry ? '<span class="ink-dot"></span>' : "") + "</button>";
+      }
+      els.calendarGrid.innerHTML = html;
+    }
+    els.calendarGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-date]");
+      if (!btn) return;
+      loadJournalDate(btn.dataset.date);
+      switchPage("journal");
+    });
+
+    function renderThemes() {
+      els.themeGrid.innerHTML = Object.entries(themes).map(([k, t]) =>
+        '<button class="theme-card ' + (state.theme === k ? "active" : "") + '" type="button" data-theme="' + k + '" style="--theme-paper:' + t.paper + ";--theme-ink:" + t.ink + ";--theme-accent:" + t.accent + '">' +
+        "<strong>" + escapeHTML(t.name) + "</strong><span></span></button>"
+      ).join("");
+    }
+    els.themeGrid.addEventListener("click", (e) => {
+      const card = e.target.closest("[data-theme]");
+      if (!card) return;
+      state.theme = card.dataset.theme;
+      applyTheme(state.theme);
+      renderThemes();
+      scheduleSave();
+      showToast(themes[state.theme].name + " applied");
+    });
+
+    function startCountdown() {
+      clearInterval(countdownTimer);
+      updateCountdown();
+      countdownTimer = setInterval(updateCountdown, 30000);
+    }
+    function updateCountdown() {
+      if (!state) return;
+      const cd = state.countdown || { title: "", target: "" };
+      if (!cd.target) {
+        els.countdownTitle.textContent = "Add something worth counting down to";
+        els.daysValue.textContent = els.hoursValue.textContent = els.minutesValue.textContent = "00";
+        return;
+      }
+      const diff = new Date(cd.target).getTime() - Date.now();
+      els.countdownTitle.textContent = cd.title || "A special day";
+      if (diff <= 0) {
+        els.countdownTitle.textContent += " has arrived";
+        els.daysValue.textContent = els.hoursValue.textContent = els.minutesValue.textContent = "00";
+        return;
+      }
+      els.daysValue.textContent = String(Math.floor(diff / 86400000)).padStart(2, "0");
+      els.hoursValue.textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, "0");
+      els.minutesValue.textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
+    }
+
+    /* ---------- Modal & toast ---------- */
+    function openModal(html) {
+      els.modalContent.innerHTML = html;
+      els.modalBackdrop.classList.remove("hidden");
+      els.modalContent.querySelector("[data-close-modal]")?.addEventListener("click", closeModal);
+    }
+    function closeModal() { els.modalBackdrop.classList.add("hidden"); els.modalContent.innerHTML = ""; }
+    function showToast(msg) {
+      clearTimeout(toastTimer);
+      els.toast.textContent = msg;
+      els.toast.classList.remove("hidden");
+      toastTimer = setTimeout(() => els.toast.classList.add("hidden"), 2500);
+    }
+
+    $("countdownEditButton").addEventListener("click", () => {
+      const hasCd = Boolean(state.countdown?.target);
+      const existing = hasCd ? new Date(state.countdown.target) : null;
+      const prefill = existing
+        ? existing.getFullYear() + "-" +
+          String(existing.getMonth() + 1).padStart(2, "0") + "-" +
+          String(existing.getDate()).padStart(2, "0") + "T" +
+          String(existing.getHours()).padStart(2, "0") + ":" +
+          String(existing.getMinutes()).padStart(2, "0")
+        : "";
+      openModal('<h2>Edit countdown</h2><form id="cdForm">' +
+        '<div class="field"><label for="cdTitle">Title</label><input id="cdTitle" class="input" value="' + escapeAttr(state.countdown?.title || "") + '" required></div>' +
+        '<div class="field"><label for="cdTarget">Date &amp; time</label><input id="cdTarget" class="input" type="datetime-local" value="' + prefill + '" required></div>' +
+        '<div class="modal-actions">' +
+        (hasCd ? '<button class="btn btn-outline" type="button" id="cdClear">Clear countdown</button>' : "") +
+        '<button class="btn btn-outline" type="button" data-close-modal>Cancel</button>' +
+        '<button class="btn btn-primary" type="submit">Save</button></div></form>');
+      if (hasCd) {
+        $("cdClear").addEventListener("click", () => {
+          state.countdown = { title: "", target: "" };
+          updateCountdown(); scheduleSave(); closeModal();
+          showToast("Countdown cleared.");
+        });
+      }
+      $("cdForm").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        state.countdown = { title: $("cdTitle").value.trim(), target: new Date($("cdTarget").value).toISOString() };
+        updateCountdown(); scheduleSave(); closeModal();
+      });
+    });
+
+    $("exportButton").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "chronicle-quill-export-" + localDateKey(new Date()) + ".json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    $("eraseButton").addEventListener("click", () => {
+      if (erasing) return;
+      openModal('<h2>Erase everything?</h2><p>Type ERASE to permanently delete all your entries from the cloud. This cannot be undone.</p>' +
+        '<input id="eraseTxt" class="input" autocomplete="off">' +
+        '<div class="modal-actions"><button class="btn btn-outline" type="button" data-close-modal>Cancel</button><button id="eraseConfirm" class="btn btn-danger" type="button">Erase</button></div>');
+      $("eraseConfirm").addEventListener("click", async () => {
+        if (erasing) return;
+        if ($("eraseTxt").value !== "ERASE") { showToast('Type "ERASE" to confirm.'); return; }
+        erasing = true;
+        closeModal();
+        setSync("pending", "Erasing…");
+        try {
+          const snap = await getDocs(collection(db, "users", uid, "entries"));
+          await Promise.allSettled([...snap.docs].map(d => deleteDoc(d.ref)));
+          stateGen++;
+          state = defaultState(state.ownerName);
+          state.journal = {};
+          dirtyEntryKeys = new Set();
+          forceFullJournalFlush = false;
+          cloudLoadFailed = false;
+          await pushToCloud();
+          populateApp();
+          showToast("Sanctuary erased.");
+        } catch (err) {
+          console.error(err);
+          setSync("error", "Erase failed");
+          showToast("Erase failed: " + err.message);
+        } finally {
+          erasing = false;
+        }
+      });
+    });
+
+    /* ---------- Journal / notepad wiring ---------- */
+    els.journalTitle.addEventListener("input", saveJournalEditor);
+    els.journalEditor.addEventListener("input", saveJournalEditor);
+    els.journalEditor.addEventListener("paste", (e) => {
+      const html = e.clipboardData?.getData("text/html");
+      if (!html) return;
+      e.preventDefault();
+      document.execCommand("insertHTML", false, sanitizeHTML(html, true));
+      saveJournalEditor();
+    });
+    document.querySelectorAll("[data-command]").forEach(b =>
+      b.addEventListener("click", () => { els.journalEditor.focus(); document.execCommand(b.dataset.command, false, b.dataset.value || null); saveJournalEditor(); })
+    );
+    els.fontSelect.addEventListener("change", (e) => { els.journalEditor.focus(); document.execCommand("fontName", false, e.target.value); saveJournalEditor(); });
+    $("quoteButton").addEventListener("click", () => { els.journalEditor.focus(); document.execCommand("formatBlock", false, "blockquote"); saveJournalEditor(); });
+    $("photoButton").addEventListener("click", () => els.photoInput.click());
+    els.photoInput.addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      if (f.size > 600000) { showToast("Choose a photo under 600 KB (Firestore doc limit is 1 MB)"); e.target.value = ""; return; }
+      const r = new FileReader();
+      r.onload = () => { els.journalEditor.focus(); document.execCommand("insertHTML", false, '<img src="' + r.result + '" alt="photo">'); saveJournalEditor(); };
+      r.readAsDataURL(f);
+      e.target.value = "";
+    });
+
+    els.notepadInput.addEventListener("input", (e) => { state.notepad = e.target.value; scheduleSave(); });
+    $("noteToJournalButton").addEventListener("click", () => {
+      const n = state.notepad.trim();
+      if (!n) return;
+      const k = localDateKey(new Date());
+      markDirty(k);
+      const cur = state.journal[k] || { title: "", body: "" };
+      cur.body = (cur.body || "") + "<blockquote>" + n.split(/\n+/).map(l => "<p>" + escapeHTML(l) + "</p>").join("") + "</blockquote>";
+      cur.updatedAt = new Date().toISOString();
+      state.journal[k] = cur;
+      state.notepad = els.notepadInput.value = "";
+      scheduleSave(); loadJournalDate(k); switchPage("journal");
+    });
+    $("noteToTasksButton").addEventListener("click", () => {
+      const lines = state.notepad.split("\n").map(l => l.trim()).filter(Boolean);
+      if (!lines.length) return;
+      lines.forEach(addTask);
+      state.notepad = els.notepadInput.value = "";
+      scheduleSave(); renderTasks(); switchPage("checklist");
+    });
+    $("clearNoteButton").addEventListener("click", () => {
+      openModal('<h2>Clear notepad?</h2><p>All scribbles will be removed.</p>' +
+        '<div class="modal-actions"><button class="btn btn-outline" type="button" data-close-modal>Cancel</button><button id="clearConfirm" class="btn btn-danger" type="button">Clear</button></div>');
+      $("clearConfirm").addEventListener("click", () => {
+        state.notepad = els.notepadInput.value = "";
+        scheduleSave(); closeModal();
+      });
+    });
+    els.taskForm.addEventListener("submit", (e) => { e.preventDefault(); addTask(els.taskInput.value); els.taskInput.value = ""; renderTasks(); scheduleSave(); });
+    $("calendarPrev").addEventListener("click", () => { calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1); renderCalendar(); });
+    $("calendarNext").addEventListener("click", () => { calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + 1, 1); renderCalendar(); });
+    $("nameForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.ownerName = els.settingsName.value.trim();
+      els.sidebarName.textContent = state.ownerName;
+      els.journalGreeting.textContent = greeting() + ", " + state.ownerName + ".";
+      scheduleSave();
+    });
+
+    /* ---------- Admin: read all entries via collectionGroup ---------- */
+    async function loadAdminEntries() {
+      if (!isAdmin) return;
+      els.adminList.classList.remove("hidden");
+      els.adminReader.classList.add("hidden");
+      els.adminList.innerHTML = '<p class="heading-note">Loading entries…</p>';
+      try {
+        const snap = await getDocs(collectionGroup(db, "entries"));
+        adminCache = [];
+        snap.forEach(d => {
+          adminCache.push({
+            id: d.id,
+            _path: d.ref.path,
+            ownerId: d.ref.parent.parent?.id || "unknown",
+            ...d.data()
+          });
+        });
+        renderAdminList();
+      } catch (err) {
+        console.error(err);
+        els.adminList.innerHTML = '<p class="heading-note">Could not load: ' + escapeHTML(err.message) + '.</p>';
+      }
+    }
+    function renderAdminList() {
+      const term = $("adminSearch").value.trim().toLowerCase();
+      const sort = $("adminSort").value;
+      let rows = adminCache.filter(r => !term ||
+        (r.title || "").toLowerCase().includes(term) ||
+        stripHTML(r.body || "").toLowerCase().includes(term) ||
+        r.ownerId.toLowerCase().includes(term));
+      const ts = r => r.updatedAt || "";
+      rows.sort((a, b) => sort === "recent" ? ts(b).localeCompare(ts(a)) : ts(a).localeCompare(ts(b)));
+      if (!rows.length) { els.adminList.innerHTML = '<p class="heading-note">No entries found.</p>'; return; }
+      els.adminList.innerHTML = rows.map(r =>
+        '<div class="admin-card" data-admin-key="' + escapeAttr(r._path) + '">' +
+        "<h3>" + escapeHTML(r.title || "Untitled entry") + "</h3>" +
+        "<small>" + escapeHTML(r.ownerId) + " · " + escapeHTML(r.id) + " · " +
+        escapeHTML((r.updatedAt || "").slice(0, 16).replace("T", " ")) + "</small>" +
+        '<p class="preview">' + escapeHTML(stripHTML(r.body || "").slice(0, 200)) + "</p></div>"
+      ).join("");
+    }
+    $("adminSearch").addEventListener("input", renderAdminList);
+    $("adminSort").addEventListener("change", renderAdminList);
+    $("adminRefresh").addEventListener("click", loadAdminEntries);
+    els.adminList.addEventListener("click", (e) => {
+      const card = e.target.closest("[data-admin-key]");
+      if (!card) return;
+      const r = adminCache.find(x => x._path === card.dataset.adminKey);
+      if (!r) return;
+      els.adminList.classList.add("hidden");
+      els.adminReader.classList.remove("hidden");
+      els.adminEntryTitle.textContent = r.title || "Untitled entry";
+      els.adminEntryMeta.textContent = "Owner: " + r.ownerId + " · Date: " + r.id + " · Updated: " + (r.updatedAt || "—");
+      els.adminEntryBody.innerHTML = sanitizeHTML(r.body || "", false) || "<em>(empty)</em>";
+    });
+    $("adminBack").addEventListener("click", () => { els.adminReader.classList.add("hidden"); els.adminList.classList.remove("hidden"); });
+
+    document.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click", () => switchPage(b.dataset.page)));
+    $("mobileMenuButton").addEventListener("click", () => els.mobileMenu.classList.toggle("hidden"));
+    els.modalBackdrop.addEventListener("click", (e) => { if (e.target === els.modalBackdrop) closeModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+    window.addEventListener("pagehide", () => {
+      if (!uid || !state || signedOut || cloudLoadFailed) return;
+      forceFullJournalFlush = true;
+      pushToCloud();
+    });
+  </script>
+</body>
+</html>
