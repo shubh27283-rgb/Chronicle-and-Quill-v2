@@ -1,4 +1,4 @@
-const APP_VERSION = "2.1.0";
+const APP_VERSION = "2.2.0";
 const RING_CIRCUMFERENCE = 2 * Math.PI * 15.5;
 
 const firebaseConfig = {
@@ -33,6 +33,7 @@ const state = {
   wordGoal: 500,
   dirtyEntryKeys: new Set(),
   saveTimer: null,
+  saveWatchdog: null,
   writeLock: Promise.resolve(),
   editingKey: null,
   booted: false,
@@ -240,9 +241,14 @@ function loadLocalCache() {
 function setSaveStatus(text) { const el = $("saveStatus"); if (el) el.textContent = text; }
 function queueAutosave(key) {
   state.dirtyEntryKeys.add(key);
-  setSaveStatus("Saving…");
+  setSaveStatus("Saving\u2026");
   clearTimeout(state.saveTimer);
   state.saveTimer = setTimeout(() => pushToCloud([...state.dirtyEntryKeys]), 1200);
+  // hard failsafe: never leave the user staring at "Saving…"
+  clearTimeout(state.saveWatchdog);
+  state.saveWatchdog = setTimeout(() => {
+    if (state.dirtyEntryKeys.size) { setSaveStatus("Saved locally"); cacheLocal(); }
+  }, 8000);
 }
 
 function showView(name) {
@@ -277,6 +283,7 @@ function hydrateEditorForToday() {
   updateWordCount();
   updateGoalRing();
   refreshWriteHeader();
+  state._sealRefresh?.();
 }
 
 function updateWordCount() {
@@ -436,22 +443,87 @@ function renderMoods() {
   grid.innerHTML = MOODS.map((m) => `<button class="mood-card" data-mood="${escapeAttr(m.label)}"><span class="emoji">${m.emoji}</span>${escapeHTML(m.label)}</button>`).join("");
 }
 
+function armSealCeremony() {
+  const wax = $("sealWax");
+  if (!wax || wax._armed) return;
+  wax._armed = true;
+  const key = () => state.editingKey || todayKey();
+  const refresh = () => {
+    const e = state.entries[key()];
+    wax.classList.toggle("is-sealed", !!(e && e.sealed));
+    wax.setAttribute("aria-label", e && e.sealed ? "Entry already sealed" : "Seal today's entry");
+  };
+  refresh();
+  state._sealRefresh = refresh;
+}
+
 function runSealCeremony() {
   const key = state.editingKey || todayKey();
   const entry = state.entries[key];
-  if (!entry) { toast("Write something first."); return; }
+  const wax = $("sealWax"), text = $("sealText"), stage = document.querySelector(".seal-stage");
+
+  if (!entry) { toast("Write something first."); shake(wax); return; }
   if (entry.sealed) { toast("This entry is already sealed."); return; }
-  const wax = $("sealWax"), text = $("sealText");
-  wax?.classList.add("stamped");
-  if (text) text.textContent = "Sealing…";
+  if (wax?._busy) return;
+  if (wax) wax._busy = true;
+
+  // 1. lift the quill
+  stage?.classList.add("sealing");
+  wax?.classList.add("lifting");
+  if (text) text.textContent = "Pressing the wax\u2026";
+
+  // 2. strike
+  setTimeout(() => {
+    wax?.classList.remove("lifting");
+    wax?.classList.add("stamped");
+    stage?.classList.add("struck");
+    spawnWaxSparks(wax);
+    if (text) text.textContent = "Sealing\u2026";
+  }, 620);
+
+  // 3. commit
   setTimeout(async () => {
     entry.sealed = true; entry.updatedAt = Date.now();
     state.entries[key] = entry;
     await pushToCloud([key]);
-    if (text) text.textContent = "Sealed. Your words are kept. 🕯️";
+    if (text) text.textContent = "Sealed. Your words are kept. \ud83d\udd6f\ufe0f";
     toast("Entry sealed.");
-    setTimeout(() => { wax?.classList.remove("stamped"); if (text) text.textContent = "Press the wax to seal today's entry."; }, 2800);
-  }, 900);
+    renderStats();
+    state._sealRefresh?.();
+  }, 1500);
+
+  // 4. settle
+  setTimeout(() => {
+    stage?.classList.remove("sealing", "struck");
+    wax?.classList.remove("stamped");
+    wax?.classList.add("is-sealed");
+    if (text) text.textContent = "Press the wax to seal today's entry.";
+    if (wax) wax._busy = false;
+  }, 3400);
+}
+
+function spawnWaxSparks(host) {
+  if (!host || !host.parentElement) return;
+  const stage = host.parentElement;
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement("span");
+    s.className = "wax-spark";
+    const a = (Math.PI * 2 * i) / 14 + Math.random() * 0.5;
+    const d = 46 + Math.random() * 54;
+    s.style.setProperty("--dx", Math.cos(a) * d + "px");
+    s.style.setProperty("--dy", Math.sin(a) * d + "px");
+    s.style.animationDelay = (Math.random() * 90) + "ms";
+    stage.appendChild(s);
+    setTimeout(() => s.remove(), 1200);
+  }
+}
+
+function shake(el) {
+  if (!el) return;
+  el.classList.remove("shake");
+  void el.offsetWidth;
+  el.classList.add("shake");
+  setTimeout(() => el.classList.remove("shake"), 600);
 }
 
 function computeStreak() {
@@ -523,8 +595,16 @@ function renderMilestones(entryCount, totalWords, streak, sealed) {
 }
 
 function applyTheme(theme) {
-  document.documentElement.setAttribute("data-theme", theme);
+  const resolved = theme === "system"
+    ? ((window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "parchment")
+    : theme;
+  document.documentElement.setAttribute("data-theme", resolved);
   localStorage.setItem("cq-theme", theme);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const dark = resolved === "dark" || resolved === "midnight";
+  if (meta) meta.setAttribute("content", dark ? "#12141a" : "#f6efe2");
+  const btn = $("themeToggle");
+  if (btn) { btn.textContent = dark ? "\u2600\ufe0f" : "\u{1f319}"; btn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode"); }
 }
 function applyFontSize(pct) {
   document.documentElement.style.setProperty("--fs", (pct / 100).toFixed(2));
@@ -532,7 +612,7 @@ function applyFontSize(pct) {
 }
 function loadSettings() {
   if ($("goalEdit")) $("goalEdit").value = state.wordGoal;
-  const theme = localStorage.getItem("cq-theme") || "parchment";
+  const theme = localStorage.getItem("cq-theme") || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "parchment");
   applyTheme(theme);
   if ($("themeSelect")) $("themeSelect").value = theme;
   const fs = localStorage.getItem("cq-fs") || "100";
@@ -649,9 +729,16 @@ function wireEvents() {
     showView("write"); refreshWriteHeader(); startSession({ force: true });
   });
   $("sealBtn")?.addEventListener("click", runSealCeremony);
+  armSealCeremony();
   $("sealWax")?.addEventListener("click", runSealCeremony);
   $("goalEdit")?.addEventListener("change", async (e) => { state.wordGoal = Math.max(0, Number(e.target.value) || 0); cacheLocal(); await pushToCloud(); updateGoalRing(); });
   $("themeSelect")?.addEventListener("change", (e) => applyTheme(e.target.value));
+  $("themeToggle")?.addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const isDark = cur === "dark" || cur === "midnight";
+    applyTheme(isDark ? "parchment" : "dark");
+    if ($("themeSelect")) $("themeSelect").value = isDark ? "parchment" : "dark";
+  });
   $("fontSizeEdit")?.addEventListener("input", (e) => applyFontSize(Number(e.target.value)));
   $("exportBtn")?.addEventListener("click", exportEntries);
   $("importBtn")?.addEventListener("click", () => $("importFile")?.click());
@@ -673,6 +760,7 @@ function boot() {
   loader.set(20, "Waking the quill…");
   try { initFirebase(); } catch (err) { loader.hide(); showAuth(); return; }
   wireEvents();
+  armSealCeremony();
   registerSW();
   auth.onAuthStateChanged(async (user) => {
     state.authResolved = true;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#2b2118" />
+<meta name="theme-color" content="#f6efe2" />
 <meta name="description" content="A private sanctuary for your thoughts." />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -14,8 +14,19 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Caveat:wght@500;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Caveat:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css" />
+<script>
+  // apply saved theme before first paint — no flash of wrong theme
+  (function () {
+    try {
+      var t = localStorage.getItem("cq-theme") || "system";
+      var dark = t === "dark" || t === "midnight" ||
+        (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "parchment");
+    } catch (e) {}
+  })();
+</script>
 </head>
 <body>
 
@@ -30,15 +41,35 @@
 </div>
 
 <div id="authScreen" class="auth-screen hidden">
-  <div class="auth-card">
-    <div class="auth-crest">🪶</div>
-    <h1 class="auth-title">Chronicle &amp; Quill</h1>
-    <p class="auth-tag">A private sanctuary for your thoughts.</p>
-    <button id="googleSignInBtn" class="btn btn-google">
-      <span class="g-icon">G</span>
-      <span>Continue with Google</span>
-    </button>
-    <p class="auth-fine">Entries are private to your Google account and synced securely.</p>
+  <div class="auth-split">
+    <section class="auth-hero">
+      <div class="hero-mark">🪶</div>
+      <h1 class="hero-title">Chronicle <span class="amp">&amp;</span> Quill</h1>
+      <p class="hero-lede">A private, distraction-free journal that stays in sync across every device you own.</p>
+      <ul class="hero-points">
+        <li><span class="pt-ico">🔒</span><div><strong>Private by default</strong><em>Entries are scoped to your Google account and locked down by Firestore rules.</em></div></li>
+        <li><span class="pt-ico">☁️</span><div><strong>Syncs everywhere</strong><em>Write on your phone, finish on your laptop. Offline-safe with local cache.</em></div></li>
+        <li><span class="pt-ico">🕯️</span><div><strong>Seal your days</strong><em>Mark an entry complete with a wax-seal ceremony and track your streak.</em></div></li>
+        <li><span class="pt-ico">📊</span><div><strong>See your progress</strong><em>Word goals, heatmaps, milestones and exportable archives.</em></div></li>
+      </ul>
+      <div class="hero-foot">
+        <span class="foot-dot"></span> Works offline · Installable · No ads, ever
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-crest">🪶</div>
+        <h2 class="auth-title">Welcome back</h2>
+        <p class="auth-tag">Sign in to open your chronicle.</p>
+        <button id="googleSignInBtn" class="btn btn-google">
+          <span class="g-icon" aria-hidden="true">G</span>
+          <span>Continue with Google</span>
+        </button>
+        <p class="auth-fine">Entries are private to your Google account and synced securely.</p>
+        <button id="authThemeToggle" class="auth-theme-toggle" aria-label="Toggle dark mode">🌙 Dark mode</button>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -51,6 +82,7 @@
     </div>
     <div class="topbar-actions">
       <button id="streakChip" class="streak-chip" title="Writing streak">🔥 <span id="streakCount">0</span></button>
+      <button id="themeToggle" class="icon-btn" aria-label="Switch to dark mode">🌙</button>
       <button id="newEntryBtn" class="icon-btn" aria-label="New entry">✎</button>
     </div>
   </header>
@@ -152,7 +184,10 @@
     <section id="view-seal" class="view">
       <div class="view-head"><h2>Seal Ceremony</h2></div>
       <div class="seal-stage">
-        <div id="sealWax" class="seal-wax" role="button" tabindex="0" aria-label="Seal today's entry">🕯️</div>
+        <div class="wax-wrap">
+          <span class="wax-ring" aria-hidden="true"></span>
+          <div id="sealWax" class="seal-wax" role="button" tabindex="0" aria-label="Seal today's entry">🕯️</div>
+        </div>
         <p id="sealText" class="seal-text">Press the wax to seal today's entry.</p>
         <button id="sealBtn" class="btn btn-primary">Seal Today's Entry</button>
         <p class="seal-note muted">Sealing is a promise to yourself — the entry stays editable, but is marked as complete.</p>
@@ -190,6 +225,8 @@
         <label class="setting-row">
           <span>Theme</span>
           <select id="themeSelect">
+            <option value="system">System (auto)</option>
+            <option value="dark">Dark</option>
             <option value="parchment">Parchment</option>
             <option value="midnight">Midnight</option>
             <option value="sepia">Sepia</option>
