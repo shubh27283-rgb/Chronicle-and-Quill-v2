@@ -1,274 +1,627 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="parchment">
+<html lang="en" data-theme="parchment" data-paper="ruled">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#f6efe2" />
-<meta name="description" content="A private sanctuary for your thoughts." />
+<meta name="theme-color" content="#f3efe6" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="A private paper journal, synced across every device." />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="Chronicle & Quill" />
+<meta name="apple-mobile-web-app-title" content="Chronicle &amp; Quill" />
 <title>Chronicle &amp; Quill</title>
 
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
+<link rel="icon" href="icons/icon-192.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Caveat:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css" />
 <script>
-  // apply saved theme before first paint — no flash of wrong theme
   (function () {
     try {
       var t = localStorage.getItem("cq-theme") || "system";
-      var dark = t === "dark" || t === "midnight" ||
-        (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-      document.documentElement.setAttribute("data-theme", dark ? "dark" : "parchment");
+      var dark = t === "midnight" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      var resolved = t === "christmas" ? "christmas"
+        : (dark ? "midnight" : (t === "sepia" ? "sepia" : "parchment"));
+      document.documentElement.setAttribute("data-theme", resolved);
+      // Snow is a separate switch; it defaults ON during the Christmas theme.
+      var snow = localStorage.getItem("cq-snow");
+      var snowOn = snow === null ? resolved === "christmas" : snow === "1";
+      document.documentElement.setAttribute("data-snow", snowOn ? "on" : "off");
+      var p = localStorage.getItem("cq-paper"); if (p) document.documentElement.setAttribute("data-paper", p);
+      var fs = localStorage.getItem("cq-fs"); if (fs) document.documentElement.style.setProperty("--fs", (fs / 100).toFixed(2));
     } catch (e) {}
   })();
 </script>
 </head>
 <body>
 
-<div id="loadingScreen" class="loading-screen" role="status" aria-live="polite">
-  <div class="loader-inner">
-    <div class="quill-spin" aria-hidden="true">🪶</div>
-    <h1 class="loader-title">Chronicle &amp; Quill</h1>
-    <p class="loader-sub" id="loaderSub">Lighting the candles…</p>
-    <div class="loader-bar"><span id="loaderBarFill"></span></div>
-    <button id="loaderEscape" class="loader-escape hidden">Taking too long? Continue anyway →</button>
+<!-- ❄️ Snowfall overlay (Christmas theme) -->
+<div id="snowLayer" aria-hidden="true"></div>
+
+<!-- ═══════════════ BOOT ═══════════════ -->
+<div id="loadingScreen" class="boot" role="status" aria-live="polite">
+  <div class="boot-inner">
+    <div class="boot-mark" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M39 8c0 15-8 25-21 27l-4 4-3-3 4-4C17 19 27 9 39 8Z"/>
+        <path d="M15 35 8 42"/>
+      </svg>
+    </div>
+    <h1 class="boot-title">Chronicle <span class="amp">&amp;</span> Quill</h1>
+    <p class="boot-sub" id="loaderSub">Lighting the candles…</p>
+    <div class="boot-bar"><span id="loaderBarFill"></span></div>
+    <button id="loaderEscape" class="boot-escape hidden">Taking too long? Continue anyway →</button>
   </div>
 </div>
 
-<div id="authScreen" class="auth-screen hidden">
-  <div class="auth-split">
-    <section class="auth-hero">
-      <div class="hero-mark">🪶</div>
-      <h1 class="hero-title">Chronicle <span class="amp">&amp;</span> Quill</h1>
-      <p class="hero-lede">A private, distraction-free journal that stays in sync across every device you own.</p>
-      <ul class="hero-points">
-        <li><span class="pt-ico">🔒</span><div><strong>Private by default</strong><em>Entries are scoped to your Google account and locked down by Firestore rules.</em></div></li>
-        <li><span class="pt-ico">☁️</span><div><strong>Syncs everywhere</strong><em>Write on your phone, finish on your laptop. Offline-safe with local cache.</em></div></li>
-        <li><span class="pt-ico">🕯️</span><div><strong>Seal your days</strong><em>Mark an entry complete with a wax-seal ceremony and track your streak.</em></div></li>
-        <li><span class="pt-ico">📊</span><div><strong>See your progress</strong><em>Word goals, heatmaps, milestones and exportable archives.</em></div></li>
-      </ul>
-      <div class="hero-foot">
-        <span class="foot-dot"></span> Works offline · Installable · No ads, ever
-      </div>
-    </section>
-
-    <section class="auth-panel">
-      <div class="auth-card">
-        <div class="auth-crest">🪶</div>
-        <h2 class="auth-title">Welcome back</h2>
-        <p class="auth-tag">Sign in to open your chronicle.</p>
-        <button id="googleSignInBtn" class="btn btn-google">
-          <span class="g-icon" aria-hidden="true">G</span>
-          <span>Continue with Google</span>
-        </button>
-        <p class="auth-fine">Entries are private to your Google account and synced securely.</p>
-        <button id="authThemeToggle" class="auth-theme-toggle" aria-label="Toggle dark mode">🌙 Dark mode</button>
-      </div>
-    </section>
+<!-- ═══════════════ SIGN IN ═══════════════ -->
+<div id="authScreen" class="gate hidden">
+  <div class="gate-card">
+    <div class="gate-flourish" aria-hidden="true">
+      <svg viewBox="0 0 200 24" width="200" height="24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">
+        <path d="M2 12h58"/><path d="M140 12h58"/>
+        <path d="M84 12c0-5 7-5 7 0s7 5 7 0 7-5 7 0 7 5 7 0"/>
+        <circle cx="70" cy="12" r="1.6"/><circle cx="130" cy="12" r="1.6"/>
+      </svg>
+    </div>
+    <div class="gate-mark" aria-hidden="true">🪶</div>
+    <h1 class="gate-title">Chronicle <span class="amp">&amp;</span> Quill</h1>
+    <p class="gate-lede">Your private paper journal, synced across every device.</p>
+    <button id="googleSignInBtn" class="btn-google">
+      <svg class="g-mark" viewBox="0 0 48 48" width="19" height="19" aria-hidden="true">
+        <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-2.7-.4-4H24v7.3h12c-.2 2-1.5 5-4.4 7l6.7 5.2c4-3.7 6.8-9.1 6.8-15.5Z"/>
+        <path fill="#34A853" d="M24 46c5.9 0 10.8-2 14.3-5.3l-6.7-5.2C29.7 36.6 27.1 37.4 24 37.4c-5.8 0-10.7-3.8-12.5-9.1l-7 5.4C8.1 41.1 15.5 46 24 46Z"/>
+        <path fill="#FBBC05" d="M11.5 28.3c-.5-1.4-.8-2.8-.8-4.3s.3-3 .7-4.3l-7-5.5C3 17.1 2.2 20.4 2.2 24s.8 6.9 2.3 9.8l7-5.5Z"/>
+        <path fill="#EA4335" d="M24 10.6c4.1 0 6.9 1.8 8.5 3.3l6-5.9C34.8 4.4 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14.2l7 5.5C13.3 14.4 18.2 10.6 24 10.6Z"/>
+      </svg>
+      <span>Continue with Google</span>
+    </button>
+    <p class="gate-fine">Entries are private to your Google account and synced securely. Offline drafts stay safely cached on this device until you reconnect.</p>
+    <button id="authThemeToggle" class="gate-theme" aria-label="Toggle dark mode">🌙 Dark mode</button>
   </div>
+  <div class="gate-foot">Works offline · Installable · No ads, ever</div>
 </div>
 
+<!-- ═══════════════ APP ═══════════════ -->
 <div id="app" class="app hidden">
-  <header class="topbar">
-    <button id="menuBtn" class="icon-btn" aria-label="Open menu">☰</button>
-    <div class="topbar-brand">
-      <span class="brand-quill" aria-hidden="true">🪶</span>
-      <span class="brand-name">Chronicle &amp; Quill</span>
-    </div>
-    <div class="topbar-actions">
-      <button id="streakChip" class="streak-chip" title="Writing streak">🔥 <span id="streakCount">0</span></button>
-      <button id="themeToggle" class="icon-btn" aria-label="Switch to dark mode">🌙</button>
-      <button id="newEntryBtn" class="icon-btn" aria-label="New entry">✎</button>
-    </div>
-  </header>
 
+  <!-- ── Left navigation rail (desktop) ── -->
+  <aside id="rail" class="rail" aria-label="Primary navigation">
+    <div class="rail-head">
+      <button id="railToggle" class="rail-logo" aria-label="Collapse navigation">
+        <svg viewBox="0 0 48 48" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M39 8c0 15-8 25-21 27l-4 4-3-3 4-4C17 19 27 9 39 8Z"/><path d="M15 35 8 42"/>
+        </svg>
+      </button>
+      <span class="rail-wordmark">Chronicle <span class="amp">&amp;</span> Quill</span>
+    </div>
+
+    <nav class="rail-nav">
+      <button class="rail-item active" data-view="write">
+        <span class="ri-ico" aria-hidden="true">📖</span><span class="ri-label">Today</span>
+      </button>
+      <button class="rail-item" data-view="journal">
+        <span class="ri-ico" aria-hidden="true">🗂️</span><span class="ri-label">Archive</span>
+      </button>
+      <button class="rail-item" data-view="calendar">
+        <span class="ri-ico" aria-hidden="true">🗓️</span><span class="ri-label">Calendar</span>
+      </button>
+      <button class="rail-item" data-view="stats">
+        <span class="ri-ico" aria-hidden="true">📊</span><span class="ri-label">Insights</span>
+      </button>
+      <button class="rail-item" data-view="prompts">
+        <span class="ri-ico" aria-hidden="true">💡</span><span class="ri-label">Prompts</span>
+      </button>
+      <button class="rail-item" data-view="seal">
+        <span class="ri-ico" aria-hidden="true">🕯️</span><span class="ri-label">Seal</span>
+      </button>
+      <button class="rail-item" data-view="profile">
+        <span class="ri-ico" aria-hidden="true">👤</span><span class="ri-label">Profile</span>
+      </button>
+      <button class="rail-item" data-view="settings">
+        <span class="ri-ico" aria-hidden="true">⚙️</span><span class="ri-label">Settings</span>
+      </button>
+      <button class="rail-item admin-only hidden" data-view="admin">
+        <span class="ri-ico" aria-hidden="true">🛡️</span><span class="ri-label">Admin</span>
+      </button>
+    </nav>
+
+    <div class="rail-cal">
+      <div class="rail-cal-head">
+        <button id="calPrev" class="mini-nav" aria-label="Previous month">‹</button>
+        <span id="calLabel">—</span>
+        <button id="calNext" class="mini-nav" aria-label="Next month">›</button>
+      </div>
+      <div class="rail-cal-grid" id="railCalGrid"></div>
+    </div>
+
+    <div class="rail-foot">
+      <button id="installBtn" class="rail-item hidden">
+        <span class="ri-ico" aria-hidden="true">⬇️</span><span class="ri-label">Install app</span>
+      </button>
+      <button id="xmasBtn" class="rail-item">
+        <span class="ri-ico" aria-hidden="true">🎄</span><span class="ri-label">Christmas theme</span>
+      </button>
+      <button id="focusBtn" class="rail-item">
+        <span class="ri-ico" aria-hidden="true">🎯</span><span class="ri-label">Focus mode</span>
+      </button>
+      <button id="themeToggle" class="rail-item">
+        <span class="ri-ico" id="themeIco" aria-hidden="true">🌙</span><span class="ri-label" id="themeLabel">Dark mode</span>
+      </button>
+      <button id="signOutBtn" class="rail-item danger">
+        <span class="ri-ico" aria-hidden="true">↩</span><span class="ri-label">Sign out</span>
+      </button>
+      <button id="profileChip" class="profile-chip" data-view="profile" aria-label="Open profile">
+        <img id="userAvatar" class="avatar" alt="" />
+        <span class="pc-text"><strong id="userName">Friend</strong><em id="userEmail"></em></span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── Mobile drawer ── -->
   <aside id="drawer" class="drawer" aria-label="Navigation">
     <div class="drawer-head">
-      <img id="userAvatar" class="avatar" alt="" />
+      <img id="userAvatarM" class="avatar" alt="" />
       <div class="drawer-user">
-        <strong id="userName">Friend</strong>
-        <span id="userEmail" class="muted"></span>
+        <strong id="userNameM">Friend</strong>
+        <span id="userEmailM" class="muted"></span>
       </div>
     </div>
     <nav class="drawer-nav">
-      <button class="nav-item active" data-view="write"><span>📖</span> Write</button>
-      <button class="nav-item" data-view="journal"><span>🗂️</span> Journal</button>
+      <button class="nav-item active" data-view="write"><span>📖</span> Today</button>
+      <button class="nav-item" data-view="journal"><span>🗂️</span> Archive</button>
+      <button class="nav-item" data-view="calendar"><span>🗓️</span> Calendar</button>
+      <button class="nav-item" data-view="stats"><span>📊</span> Insights</button>
       <button class="nav-item" data-view="prompts"><span>💡</span> Prompts</button>
       <button class="nav-item" data-view="seal"><span>🕯️</span> Seal Ceremony</button>
-      <button class="nav-item" data-view="stats"><span>📊</span> Stats</button>
+      <button class="nav-item" data-view="profile"><span>👤</span> Profile</button>
       <button class="nav-item" data-view="settings"><span>⚙️</span> Settings</button>
       <button class="nav-item admin-only hidden" data-view="admin"><span>🛡️</span> Admin</button>
     </nav>
     <div class="drawer-foot">
-      <button id="installBtn" class="nav-item hidden"><span>⬇️</span> Install app</button>
-      <button id="signOutBtn" class="nav-item danger"><span>↩</span> Sign out</button>
+      <button id="installBtnM" class="nav-item hidden"><span>⬇️</span> Install app</button>
+      <button id="signOutBtnM" class="nav-item danger"><span>↩</span> Sign out</button>
     </div>
   </aside>
   <div id="drawerScrim" class="drawer-scrim"></div>
 
-  <main class="main">
-    <section id="view-write" class="view active">
-      <div class="view-head">
-        <div>
-          <h2 id="writeHeading">Today's Page</h2>
-          <span id="writeDate" class="muted"></span>
-          <span id="editingBadge" class="editing-badge hidden"></span>
+  <!-- ── Main column ── -->
+  <div class="shell">
+    <header class="topbar">
+      <button id="menuBtn" class="icon-btn mobile-only" aria-label="Open menu">☰</button>
+      <div class="topbar-title">
+        <span class="tt-eyebrow" id="topEyebrow">TODAY</span>
+        <span class="tt-main" id="topTitle">Chronicle &amp; Quill</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="searchBtn" class="icon-btn" aria-label="Search (Ctrl+K)" title="Search — Ctrl+K">🔍</button>
+        <button id="savePill" class="save-pill" data-state="idle" aria-live="polite">
+          <span class="sp-dot"></span><span id="saveLabel">Saved</span>
+        </button>
+        <button id="inspectorBtn" class="icon-btn" aria-label="Toggle details panel" title="Entry details">☰</button>
+        <button id="newEntryBtn" class="icon-btn" aria-label="New entry" title="New entry">✎</button>
+      </div>
+    </header>
+
+    <main class="main" id="main">
+      <!-- ══ TODAY ══ -->
+      <section id="view-write" class="view active">
+        <div class="sheet">
+          <div class="sheet-head">
+            <span class="date-eyebrow" id="writeWeekday">THURSDAY</span>
+            <h2 class="date-main" id="writeDate">24 December 2026</h2>
+            <span id="editingBadge" class="editing-badge hidden"></span>
+          </div>
+          <input id="entryTitle" class="title-field" type="text" placeholder="Give today a title…" autocomplete="off" />
+          <div class="rule" aria-hidden="true"></div>
+
+          <div id="fmtBar" class="fmt-bar">
+            <button data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+            <button data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+            <button data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+            <button data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+            <span class="fmt-sep"></span>
+            <button data-cmd="formatBlock" data-arg="h2" title="Heading">H</button>
+            <button data-cmd="formatBlock" data-arg="blockquote" title="Quote">❝</button>
+            <button data-cmd="insertUnorderedList" title="Bulleted list">•</button>
+            <button data-cmd="insertOrderedList" title="Numbered list">1.</button>
+            <button data-cmd="insertHorizontalRule" title="Divider">—</button>
+            <span class="fmt-sep"></span>
+            <button data-cmd="removeFormat" title="Clear formatting">⌫</button>
+          </div>
+
+          <div id="editor" class="editor" contenteditable="true" spellcheck="true"
+               data-placeholder="Begin where you are…" aria-label="Journal entry"></div>
+
+          <div class="sheet-foot">
+            <span class="meta-line" id="metaLine">0 words · 1 min read</span>
+            <div class="goal-ring" id="goalRing" title="Daily word goal">
+              <svg viewBox="0 0 36 36" aria-hidden="true">
+                <circle class="ring-bg" cx="18" cy="18" r="15.5" />
+                <circle id="ringFill" class="ring-fill" cx="18" cy="18" r="15.5" />
+              </svg>
+              <span id="ringLabel">0%</span>
+            </div>
+            <button id="saveEntryBtn" class="btn btn-primary">Save entry</button>
+          </div>
         </div>
-        <div class="goal-ring" id="goalRing" title="Daily word goal">
-          <svg viewBox="0 0 36 36" aria-hidden="true">
-            <circle class="ring-bg" cx="18" cy="18" r="15.5" />
-            <circle id="ringFill" class="ring-fill" cx="18" cy="18" r="15.5" />
-          </svg>
-          <span id="ringLabel">0%</span>
+      </section>
+
+      <!-- ══ ARCHIVE ══ -->
+      <section id="view-journal" class="view">
+        <div class="view-head">
+          <div>
+            <span class="tt-eyebrow">ARCHIVE</span>
+            <h2>Every page you have written</h2>
+          </div>
+          <input id="journalSearch" class="search" type="search" placeholder="Search entries…" />
         </div>
-      </div>
-
-      <div class="session-bar">
-        <span id="sessionTimer" class="session-chip">⏱ 0:00</span>
-        <span id="sessionWords" class="session-chip">✍️ 0 this session</span>
-        <span id="sessionStreakHint" class="session-chip accent hidden"></span>
-      </div>
-
-      <div class="editor-toolbar">
-        <button data-cmd="bold" title="Bold"><b>B</b></button>
-        <button data-cmd="italic" title="Italic"><i>I</i></button>
-        <button data-cmd="underline" title="Underline"><u>U</u></button>
-        <button data-cmd="formatBlock" data-arg="h2" title="Heading">H</button>
-        <button data-cmd="formatBlock" data-arg="blockquote" title="Quote">❝</button>
-        <button data-cmd="insertUnorderedList" title="Bullets">•</button>
-        <button data-cmd="removeFormat" title="Clear">⌫</button>
-      </div>
-      <div id="editor" class="editor" contenteditable="true" spellcheck="true"
-           data-placeholder="Begin where you are…"></div>
-      <div class="editor-bar">
-        <span id="wordCount" class="muted">0 words</span>
-        <span id="readTime" class="muted">0 min read</span>
-        <span id="saveStatus" class="muted">Saved</span>
-        <button id="saveEntryBtn" class="btn btn-primary">Save Entry</button>
-      </div>
-    </section>
-
-    <section id="view-journal" class="view">
-      <div class="view-head">
-        <h2>Journal</h2>
-        <input id="journalSearch" class="search" type="search" placeholder="Search entries…" />
-      </div>
-      <div class="journal-filters">
-        <button class="chip active" data-filter="all">All</button>
-        <button class="chip" data-filter="sealed">Sealed</button>
-        <button class="chip" data-filter="unsealed">Unsealed</button>
-        <button class="chip" data-filter="week">This week</button>
-        <button class="chip" data-filter="month">This month</button>
-      </div>
-      <div id="journalList" class="journal-list"></div>
-    </section>
-
-    <section id="view-prompts" class="view">
-      <div class="view-head"><h2>Writing Prompts</h2></div>
-      <div class="prompt-card">
-        <p id="promptText" class="prompt-text">…</p>
-        <div class="prompt-actions">
-          <button id="newPromptBtn" class="btn">↻ Another</button>
-          <button id="usePromptBtn" class="btn btn-primary">Use this</button>
+        <div class="filter-bar">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="week">This week</button>
+          <button class="chip" data-filter="month">This month</button>
+          <button class="chip" data-filter="sealed">Sealed</button>
+          <button class="chip" data-filter="starred">Favourites</button>
+          <select id="yearSelect" class="mini-select" aria-label="Filter by year"></select>
         </div>
-      </div>
-      <h3 class="subhead">Or pick a mood</h3>
-      <div class="mood-grid" id="moodGrid"></div>
-    </section>
+        <div id="journalList" class="journal-list"></div>
+      </section>
 
-    <section id="view-seal" class="view">
-      <div class="view-head"><h2>Seal Ceremony</h2></div>
-      <div class="seal-stage">
-        <div class="wax-wrap">
-          <span class="wax-ring" aria-hidden="true"></span>
-          <div id="sealWax" class="seal-wax" role="button" tabindex="0" aria-label="Seal today's entry">🕯️</div>
+      <!-- ══ CALENDAR ══ -->
+      <section id="view-calendar" class="view">
+        <div class="view-head">
+          <div>
+            <span class="tt-eyebrow">CALENDAR</span>
+            <h2 id="calTitle">Month</h2>
+          </div>
+          <div class="cal-nav">
+            <button id="calPrevBig" class="icon-btn" aria-label="Previous month">‹</button>
+            <button id="calToday" class="btn">Today</button>
+            <button id="calNextBig" class="icon-btn" aria-label="Next month">›</button>
+          </div>
         </div>
-        <p id="sealText" class="seal-text">Press the wax to seal today's entry.</p>
-        <button id="sealBtn" class="btn btn-primary">Seal Today's Entry</button>
-        <p class="seal-note muted">Sealing is a promise to yourself — the entry stays editable, but is marked as complete.</p>
-      </div>
-    </section>
+        <div class="cal-card">
+          <div class="cal-dow" aria-hidden="true">
+            <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+          </div>
+          <div id="calGrid" class="cal-grid"></div>
+        </div>
+        <div class="cal-legend">
+          <span class="muted">Quiet day</span>
+          <span class="heat-cell" data-level="1"></span>
+          <span class="heat-cell" data-level="2"></span>
+          <span class="heat-cell" data-level="3"></span>
+          <span class="muted">Deep reflection</span>
+        </div>
+        <div id="calPreview" class="cal-preview hidden"></div>
+      </section>
 
-    <section id="view-stats" class="view">
-      <div class="view-head"><h2>Stats</h2></div>
-      <div class="stat-grid" id="statGrid"></div>
-      <h3 class="subhead">Last 30 days</h3>
-      <div class="heatmap" id="heatmap"></div>
-      <div class="heat-legend">
-        <span class="muted">Less</span>
-        <span class="heat-cell" data-level="0"></span>
-        <span class="heat-cell" data-level="1"></span>
-        <span class="heat-cell" data-level="2"></span>
-        <span class="heat-cell" data-level="3"></span>
-        <span class="muted">More</span>
-      </div>
-      <h3 class="subhead">Milestones</h3>
-      <div class="milestone-grid" id="milestoneGrid"></div>
-    </section>
+      <!-- ══ INSIGHTS ══ -->
+      <section id="view-stats" class="view">
+        <div class="view-head">
+          <div>
+            <span class="tt-eyebrow">INSIGHTS</span>
+            <h2>Quiet consistency</h2>
+          </div>
+        </div>
+        <div class="stat-grid" id="statGrid"></div>
+        <h3 class="subhead">This year at a glance</h3>
+        <div class="heatmap-wrap"><div class="heatmap" id="heatmap"></div></div>
+        <div class="heat-legend">
+          <span class="muted">Less</span>
+          <span class="heat-cell" data-level="0"></span>
+          <span class="heat-cell" data-level="1"></span>
+          <span class="heat-cell" data-level="2"></span>
+          <span class="heat-cell" data-level="3"></span>
+          <span class="muted">More</span>
+        </div>
+        <h3 class="subhead">Writing habits</h3>
+        <div class="habit-grid" id="habitGrid"></div>
+        <h3 class="subhead">Milestones</h3>
+        <div class="milestone-grid" id="milestoneGrid"></div>
+      </section>
 
-    <section id="view-settings" class="view">
-      <div class="view-head"><h2>Settings</h2></div>
-      <div class="settings-list">
-        <label class="setting-row">
-          <span>Countdown target</span>
-          <input id="countdownEdit" type="datetime-local" />
-        </label>
-        <label class="setting-row">
-          <span>Daily word goal</span>
-          <input id="goalEdit" type="number" min="0" step="50" value="500" />
-        </label>
-        <label class="setting-row">
-          <span>Theme</span>
-          <select id="themeSelect">
-            <option value="system">System (auto)</option>
-            <option value="dark">Dark</option>
-            <option value="parchment">Parchment</option>
-            <option value="midnight">Midnight</option>
-            <option value="sepia">Sepia</option>
-            <option value="forest">Forest</option>
+      <!-- ══ PROMPTS ══ -->
+      <section id="view-prompts" class="view">
+        <div class="view-head">
+          <div>
+            <span class="tt-eyebrow">PROMPTS</span>
+            <h2>A nudge, when you need one</h2>
+          </div>
+        </div>
+        <div class="prompt-card">
+          <p id="promptText" class="prompt-text">…</p>
+          <div class="prompt-actions">
+            <button id="newPromptBtn" class="btn">↻ Another</button>
+            <button id="usePromptBtn" class="btn btn-primary">Use this</button>
+          </div>
+        </div>
+        <h3 class="subhead">Or pick a mood</h3>
+        <div class="mood-grid" id="moodGrid"></div>
+      </section>
+
+      <!-- ══ SEAL ══ -->
+      <section id="view-seal" class="view">
+        <div class="view-head">
+          <div>
+            <span class="tt-eyebrow">SEAL CEREMONY</span>
+            <h2>Keep the day</h2>
+          </div>
+        </div>
+        <div class="seal-stage">
+          <div class="wax-wrap">
+            <span class="wax-ring" aria-hidden="true"></span>
+            <div id="sealWax" class="seal-wax" role="button" tabindex="0" aria-label="Seal today's entry">🕯️</div>
+          </div>
+          <p id="sealText" class="seal-text">Press the wax to seal today's entry.</p>
+          <button id="sealBtn" class="btn btn-primary">Seal today's entry</button>
+          <p class="seal-note muted">Sealing is a promise to yourself — the entry stays editable, but is marked as complete.</p>
+        </div>
+      </section>
+
+      <!-- ══ PROFILE ══ -->
+      <section id="view-profile" class="view">
+        <div class="view-head">
+          <div>
+            <span class="tt-eyebrow">PROFILE</span>
+            <h2>Your corner of the chronicle</h2>
+          </div>
+        </div>
+
+        <div class="profile-hero">
+          <div class="avatar-wrap">
+            <img id="profileAvatar" class="avatar avatar-xl" alt="Your profile picture" />
+            <button id="avatarChangeBtn" class="avatar-edit" aria-label="Change profile picture" title="Change picture">📷</button>
+          </div>
+          <div class="profile-hero-text">
+            <strong id="profileName">Friend</strong>
+            <em id="profileEmail" class="muted"></em>
+            <span class="profile-since" id="profileSince"></span>
+          </div>
+          <button id="profileSignOut" class="btn btn-danger">Sign out</button>
+        </div>
+
+        <h3 class="subhead">Display name</h3>
+        <div class="settings-card">
+          <div class="setting-row">
+            <span>Nickname</span>
+            <input id="nicknameInput" type="text" maxlength="40" placeholder="What should we call you?" autocomplete="off" />
+          </div>
+          <div class="setting-row">
+            <span>Saved picture</span>
+            <div class="seg" id="avatarSourceSeg">
+              <button data-avatar-src="google">Google photo</button>
+              <button data-avatar-src="custom">My upload</button>
+              <button data-avatar-src="initials">Initials</button>
+            </div>
+          </div>
+          <div class="profile-actions">
+            <button id="saveProfileBtn" class="btn btn-primary">Save changes</button>
+            <button id="resetProfileBtn" class="btn">Reset to Google</button>
+          </div>
+          <p class="settings-note">Your nickname and picture are stored with your account and appear on every device you sign in to.</p>
+        </div>
+
+        <h3 class="subhead">Picture</h3>
+        <div class="settings-card">
+          <button id="uploadAvatarBtn" class="btn btn-wide">Upload a picture from this device</button>
+          <input id="avatarFile" type="file" accept="image/*" class="hidden" />
+          <p class="settings-note">Images are resized to 256×256 and stored with your account. Nothing leaves your journal.</p>
+        </div>
+
+        <h3 class="subhead">Session</h3>
+        <div class="settings-card">
+          <div class="setting-row"><span>Signed in as</span><span class="mono" id="profileEmailRow">—</span></div>
+          <div class="setting-row hidden-advanced"><span>Account</span><span class="mono" id="profileUidRow">—</span></div>
+          <button id="signOutBtnProfile" class="btn btn-wide btn-danger">Sign out of Chronicle &amp; Quill</button>
+        </div>
+      </section>
+
+      <!-- ══ SETTINGS ══ -->
+      <section id="view-settings" class="view">
+        <div class="view-head">
+          <div>
+            <span class="tt-eyebrow">SETTINGS</span>
+            <h2>Preferences</h2>
+          </div>
+        </div>
+
+        <h3 class="subhead">Sync</h3>
+        <div class="settings-card">
+          <div class="setting-row">
+            <span>Cloud sync</span>
+            <button id="syncNowBtn" class="btn btn-sm">Sync now</button>
+          </div>
+          <p class="settings-note" id="lastSync">Last synced —</p>
+        </div>
+
+        <h3 class="subhead">Appearance &amp; paper</h3>
+        <div class="theme-cards" id="themeCards">
+          <button class="theme-card" data-theme-pick="parchment">
+            <span class="tc-swatch" data-swatch="parchment"></span>
+            <strong>Archival Cream</strong><em>Warm parchment, iron-gall ink</em>
+          </button>
+          <button class="theme-card" data-theme-pick="midnight">
+            <span class="tc-swatch" data-swatch="midnight"></span>
+            <strong>Midnight Study</strong><em>True dark, brass accent</em>
+          </button>
+          <button class="theme-card" data-theme-pick="sepia">
+            <span class="tc-swatch" data-swatch="sepia"></span>
+            <strong>Sepia Folio</strong><em>Aged kraft, wax burgundy</em>
+          </button>
+          <button class="theme-card" data-theme-pick="christmas">
+            <span class="tc-swatch" data-swatch="christmas"></span>
+            <strong>Christmas Eve</strong><em>Pine &amp; candlelight, holly red, gold ribbon</em>
+          </button>
+        </div>
+        <div class="settings-card">
+          <div class="setting-row">
+            <span>Paper texture</span>
+            <div class="seg" id="paperSeg">
+              <button data-paper-pick="blank">Blank</button>
+              <button data-paper-pick="ruled">Ruled</button>
+              <button data-paper-pick="dots">Dot grid</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span>Snowfall ❄️</span>
+            <div class="seg" id="snowSeg">
+              <button data-snow-pick="off">Off</button>
+              <button data-snow-pick="on">On</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span>Text size</span>
+            <div class="seg" id="sizeSeg">
+              <button data-size="95">Compact</button>
+              <button data-size="100">Comfortable</button>
+              <button data-size="112">Large</button>
+            </div>
+          </div>
+          <label class="setting-row">
+            <span>Daily word goal</span>
+            <input id="goalEdit" type="number" min="0" step="50" value="500" />
+          </label>
+          <label class="setting-row hidden-advanced">
+            <span>Countdown target</span>
+            <input id="countdownEdit" type="datetime-local" />
+          </label>
+        </div>
+
+        <h3 class="subhead">Data &amp; backup</h3>
+        <div class="settings-card">
+          <button id="exportBtn" class="btn btn-wide">Export full journal (.json)</button>
+          <button id="exportMdBtn" class="btn btn-wide">Export readable archive (.md)</button>
+          <button id="printBtn" class="btn btn-wide">Printable view</button>
+          <button id="importBtn" class="btn btn-wide">Import backup (.json)</button>
+          <input id="importFile" type="file" accept="application/json" class="hidden" />
+          <button id="clearLocalBtn" class="btn btn-wide btn-danger">Clear local cache</button>
+        </div>
+        <p class="muted" id="appVersion"></p>
+      </section>
+
+      <!-- ══ ADMIN ══ -->
+      <section id="view-admin" class="view">
+        <div class="view-head">
+          <div><span class="tt-eyebrow">ADMIN</span><h2>Accounts</h2></div>
+        </div>
+        <div class="admin-bar">
+          <input id="adminSearch" class="search" type="search" placeholder="Search accounts…" />
+          <select id="adminSort" class="mini-select">
+            <option value="recent">Most recent</option>
+            <option value="oldest">Oldest</option>
+            <option value="words">Most words</option>
+            <option value="entries">Most entries</option>
           </select>
-        </label>
-        <label class="setting-row">
-          <span>Font size</span>
-          <input id="fontSizeEdit" type="range" min="90" max="140" step="5" value="100" />
-        </label>
-        <button id="exportBtn" class="btn">Export all entries (.json)</button>
-        <button id="importBtn" class="btn">Import entries (.json)</button>
-        <input id="importFile" type="file" accept="application/json" class="hidden" />
-        <button id="clearLocalBtn" class="btn btn-danger">Clear local cache</button>
-      </div>
-      <p class="muted" id="appVersion"></p>
-    </section>
+        </div>
+        <div id="adminList" class="admin-list"></div>
+      </section>
+    </main>
 
-    <section id="view-admin" class="view">
-      <div class="view-head"><h2>Admin</h2></div>
-      <div class="admin-bar">
-        <input id="adminSearch" class="search" type="search" placeholder="Search users…" />
-        <select id="adminSort">
-          <option value="recent">Most recent</option>
-          <option value="oldest">Oldest</option>
-          <option value="words">Most words</option>
-          <option value="entries">Most entries</option>
-        </select>
+    <!-- ── Mobile bottom navigation ── -->
+    <nav class="tabbar" id="tabbar" aria-label="Primary">
+      <button class="tab active" data-view="write"><span>📖</span>Today</button>
+      <button class="tab" data-view="journal"><span>🗂️</span>Archive</button>
+      <button class="tab" data-view="calendar"><span>🗓️</span>Calendar</button>
+      <button class="tab" data-view="stats"><span>📊</span>Insights</button>
+      <button class="tab" data-view="settings"><span>👤</span>Profile</button>
+    </nav>
+  </div>
+
+  <!-- ── Right inspector ── -->
+  <aside id="inspector" class="inspector" aria-label="Entry details">
+    <div class="insp-head">
+      <h3>Entry details</h3>
+      <button id="inspClose" class="icon-btn" aria-label="Close panel">✕</button>
+    </div>
+    <div class="insp-body">
+      <div class="insp-block">
+        <span class="insp-k">Created</span><span class="insp-v mono" id="inspCreated">—</span>
       </div>
-      <div id="adminList" class="admin-list"></div>
-    </section>
-  </main>
+      <div class="insp-block">
+        <span class="insp-k">Last modified</span><span class="insp-v mono" id="inspModified">—</span>
+      </div>
+      <div class="insp-block">
+        <span class="insp-k">Words</span><span class="insp-v mono" id="inspWords">0</span>
+      </div>
+      <div class="insp-block">
+        <span class="insp-k">Characters</span><span class="insp-v mono" id="inspChars">0</span>
+      </div>
+      <div class="insp-block">
+        <span class="insp-k">Reading time</span><span class="insp-v mono" id="inspRead">1 min</span>
+      </div>
+      <div class="insp-block">
+        <span class="insp-k">Session</span><span class="insp-v mono" id="inspSession">0:00</span>
+      </div>
+      <div class="insp-block">
+        <span class="insp-k">Streak</span><span class="insp-v mono" id="inspStreak">0 days</span>
+      </div>
+      <div class="insp-onthisday hidden" id="onThisDay">
+        <h4>On this day</h4>
+        <p id="otdText"></p>
+        <button id="otdOpen" class="btn btn-sm">Open that entry</button>
+      </div>
+      <div class="insp-actions">
+        <button id="starBtn" class="btn btn-sm">☆ Favourite</button>
+        <button id="copyMdBtn" class="btn btn-sm">Copy as Markdown</button>
+        <button id="dupBtn" class="btn btn-sm">Duplicate</button>
+        <button id="delEntryBtn" class="btn btn-sm btn-danger">Delete entry</button>
+      </div>
+    </div>
+  </aside>
+  <div id="inspScrim" class="insp-scrim"></div>
 
   <div id="countdownPill" class="countdown-pill hidden">
-    <span id="countdownLabel">—</span>
+    <span class="cp-k">Countdown</span><span id="countdownLabel">—</span>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+
+<!-- ═══════════════ SEARCH / COMMAND PALETTE ═══════════════ -->
+<div id="palette" class="palette hidden" role="dialog" aria-modal="true" aria-label="Search and commands">
+  <div class="palette-scrim" id="paletteScrim"></div>
+  <div class="palette-box">
+    <div class="palette-input">
+      <span aria-hidden="true">🔍</span>
+      <input id="paletteInput" type="text" placeholder="Search entries, or type a command…" autocomplete="off" />
+      <kbd>ESC</kbd>
+    </div>
+    <div id="paletteResults" class="palette-results"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ CONFIRM MODAL ═══════════════ -->
+<div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal-scrim" id="confirmScrim"></div>
+  <div class="modal-box">
+    <h3 id="confirmTitle">Are you sure?</h3>
+    <p id="confirmBody"></p>
+    <div class="modal-actions">
+      <button id="confirmCancel" class="btn">Cancel</button>
+      <button id="confirmOk" class="btn btn-danger">Delete entry</button>
+    </div>
+  </div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
+
+<!-- ═══════════════ SIGN-OUT MODAL ═══════════════ -->
+<div id="signOutModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="signOutTitle">
+  <div class="modal-scrim" id="signOutScrim"></div>
+  <div class="modal-box">
+    <h3 id="signOutTitle">Sign out?</h3>
+    <p id="signOutBody">Your entries stay safely synced to your account. Offline drafts on this device are kept.</p>
+    <div class="modal-actions">
+      <button id="signOutCancel" class="btn">Stay signed in</button>
+      <button id="signOutConfirm" class="btn btn-danger">Sign out</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
